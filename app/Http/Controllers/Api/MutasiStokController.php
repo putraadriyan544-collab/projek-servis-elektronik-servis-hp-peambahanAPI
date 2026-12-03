@@ -66,7 +66,7 @@ class MutasiStokController extends BaseApiController
 
     protected function prepareStoreData(array $validated, Request $request): array
     {
-        $validated['user_id'] ??= $request->user()?->id;
+        $validated['user_id'] = $request->user()?->id;
         $validated['created_at'] ??= now();
 
         return $validated;

@@ -48,6 +48,34 @@ abstract class BaseApiController extends Controller
         // Hook for subclasses (e.g., syncing pivot relations or roles).
     }
 
+    protected function authorizeAction(Request $request, string $action, ?Model $record = null): void
+    {
+        // Hook for subclasses to enforce role/policy/ownership checks.
+    }
+
+    protected function scopeServisRelation(Builder $query, Request $request, string $relation = 'servis'): Builder
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->hasRole('admin')) {
+            return $query;
+        }
+
+        if ($user->hasRole('teknisi')) {
+            return $query->whereHas($relation, fn (Builder $q) => $q->where('teknisi_id', $user->id));
+        }
+
+        if ($user->hasRole('pelanggan')) {
+            return $query->whereHas($relation, fn (Builder $q) => $q->where('pelanggan_id', $user->id));
+        }
+
+        return $query->whereRaw('1 = 0');
+    }
+
     protected function findRecord(int|string $id): Model
     {
         return $this->modelClass::query()
@@ -93,6 +121,8 @@ abstract class BaseApiController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $this->authorizeAction($request, 'index');
+
         $query = $this->modelClass::query()->with($this->with);
         $query = $this->applyFilters($query, $request);
         $query->orderBy($this->defaultOrderColumn, $this->defaultOrderDirection);
@@ -124,6 +154,8 @@ abstract class BaseApiController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $this->authorizeAction($request, 'store');
+
         $validated = $request->validate($this->storeRules());
 
         $record = DB::transaction(function () use ($validated, $request): Model {
@@ -143,9 +175,10 @@ abstract class BaseApiController extends Controller
         );
     }
 
-    public function show(int|string $id): JsonResponse
+    public function show(Request $request, int|string $id): JsonResponse
     {
         $record = $this->findRecord($id);
+        $this->authorizeAction($request, 'show', $record);
 
         return $this->successResponse(
             $record,
@@ -156,6 +189,7 @@ abstract class BaseApiController extends Controller
     public function update(Request $request, int|string $id): JsonResponse
     {
         $record = $this->findRecord($id);
+        $this->authorizeAction($request, 'update', $record);
         $validated = $request->validate($this->updateRules($record));
 
         DB::transaction(function () use ($record, $validated, $request): void {
@@ -172,9 +206,10 @@ abstract class BaseApiController extends Controller
         );
     }
 
-    public function destroy(int|string $id): JsonResponse
+    public function destroy(Request $request, int|string $id): JsonResponse
     {
         $record = $this->findRecord($id);
+        $this->authorizeAction($request, 'destroy', $record);
 
         try {
             $record->delete();

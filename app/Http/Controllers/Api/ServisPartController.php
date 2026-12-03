@@ -9,6 +9,7 @@ use App\Models\Sparepart;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class ServisPartController extends BaseApiController
@@ -19,8 +20,24 @@ class ServisPartController extends BaseApiController
 
     protected string $resourceLabel = 'Servis Part';
 
+    protected function authorizeAction(Request $request, string $action, ?Model $record = null): void
+    {
+        $user = $request->user();
+
+        if ($action === 'show') {
+            Gate::forUser($user)->authorize('view', $record->servis);
+
+            return;
+        }
+
+        if (in_array($action, ['store', 'update', 'destroy'], true)) {
+            abort_unless($user?->hasRole('admin'), 403);
+        }
+    }
+
     protected function applyFilters(Builder $query, Request $request): Builder
     {
+        $this->scopeServisRelation($query, $request);
         if ($request->filled('servis_id')) {
             $query->where('servis_id', $request->integer('servis_id'));
         }

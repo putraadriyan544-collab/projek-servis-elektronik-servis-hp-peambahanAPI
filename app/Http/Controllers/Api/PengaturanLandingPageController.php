@@ -17,9 +17,9 @@ class PengaturanLandingPageController extends BaseApiController
     protected function storeRules(): array
     {
         return [
-            'instagram_url' => ['nullable', 'string', 'max:255'],
-            'tiktok_url' => ['nullable', 'string', 'max:255'],
-            'whatsapp_url' => ['nullable', 'string', 'max:255'],
+            'instagram_url' => ['nullable', 'url:http,https', 'max:255'],
+            'tiktok_url' => ['nullable', 'url:http,https', 'max:255'],
+            'whatsapp_url' => ['nullable', 'url:http,https', 'max:255'],
             'nomor_telepon' => ['nullable', 'string', 'max:30'],
             'alamat_workshop' => ['nullable', 'string'],
             'hari_buka' => ['nullable', 'string', 'max:20'],

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Servis;
 use App\Services\PenerimaanServisService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 
 class ResetPasswordPelangganController extends Controller
 {
@@ -15,6 +16,8 @@ class ResetPasswordPelangganController extends Controller
 
     public function __invoke(Servis $servis): RedirectResponse
     {
+        Gate::authorize('kelolaAdmin', $servis);
+
         $temporaryPassword = $this->penerimaanService->resetPelangganTemporaryPassword($servis);
 
         return redirect()

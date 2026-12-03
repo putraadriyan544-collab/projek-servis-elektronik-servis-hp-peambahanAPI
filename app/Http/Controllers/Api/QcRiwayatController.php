@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\HasilQc;
 use App\Models\QcRiwayat;
+use App\Models\Servis;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class QcRiwayatController extends BaseApiController
@@ -17,8 +19,30 @@ class QcRiwayatController extends BaseApiController
 
     protected string $resourceLabel = 'Riwayat QC';
 
+    protected function authorizeAction(Request $request, string $action, ?Model $record = null): void
+    {
+        $user = $request->user();
+
+        if ($action === 'show') {
+            Gate::forUser($user)->authorize('view', $record->servis);
+
+            return;
+        }
+
+        if ($action === 'store') {
+            abort_unless($user?->hasAnyRole(['admin', 'teknisi']), 403);
+
+            return;
+        }
+
+        if (in_array($action, ['update', 'destroy'], true)) {
+            abort_unless($user?->hasRole('admin'), 403);
+        }
+    }
+
     protected function applyFilters(Builder $query, Request $request): Builder
     {
+        $this->scopeServisRelation($query, $request);
         if ($request->filled('servis_id')) {
             $query->where('servis_id', $request->integer('servis_id'));
         }
@@ -56,7 +80,16 @@ class QcRiwayatController extends BaseApiController
 
     protected function prepareStoreData(array $validated, Request $request): array
     {
-        $validated['teknisi_id'] ??= $request->user()?->id;
+        $user = $request->user();
+
+        if (! $user?->hasRole('admin')) {
+            $servis = Servis::findOrFail($validated['servis_id']);
+            abort_unless($servis->teknisi_id === $user?->id, 403);
+            $validated['teknisi_id'] = $user?->id;
+        } else {
+            $validated['teknisi_id'] ??= $user?->id;
+        }
+
         $validated['diperiksa_at'] ??= now();
         $validated['created_at'] ??= now();
 

@@ -11,6 +11,7 @@ use App\Models\Servis;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -22,8 +23,32 @@ class ServisController extends BaseApiController
 
     protected string $resourceLabel = 'Servis';
 
+    protected function authorizeAction(Request $request, string $action, ?Model $record = null): void
+    {
+        $user = $request->user();
+
+        match ($action) {
+            'store' => Gate::forUser($user)->authorize('create', Servis::class),
+            'show' => Gate::forUser($user)->authorize('view', $record),
+            'update', 'destroy' => Gate::forUser($user)->authorize('kelolaAdmin', $record),
+            default => null,
+        };
+    }
+
     protected function applyFilters(Builder $query, Request $request): Builder
     {
+        $user = $request->user();
+
+        if (! $user?->hasRole('admin')) {
+            if ($user?->hasRole('teknisi')) {
+                $query->where('teknisi_id', $user->id);
+            } elseif ($user?->hasRole('pelanggan')) {
+                $query->where('pelanggan_id', $user->id);
+            } else {
+                return $query->whereRaw('1 = 0');
+            }
+        }
+
         if ($request->filled('tahap')) {
             $query->where('tahap', $request->string('tahap')->toString());
         }
@@ -172,7 +197,7 @@ class ServisController extends BaseApiController
     protected function prepareStoreData(array $validated, Request $request): array
     {
         $validated['kode_service'] ??= 'SRV-'.now()->format('YmdHis').'-'.strtoupper(Str::random(4));
-        $validated['admin_penerima_id'] ??= $request->user()?->id;
+        $validated['admin_penerima_id'] = $request->user()?->id;
         $validated['tahap'] ??= TahapServis::Diagnosa->value;
 
         $persentase = PengaturanPersentase::query()->latest('id')->first();

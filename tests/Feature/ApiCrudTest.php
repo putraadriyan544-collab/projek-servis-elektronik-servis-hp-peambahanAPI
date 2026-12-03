@@ -7,6 +7,7 @@ use App\Models\Platform;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class ApiCrudTest extends TestCase
@@ -55,9 +56,16 @@ class ApiCrudTest extends TestCase
 
     public function test_platform_merk_tipe_hp_sparepart_and_servis_crud(): void
     {
+        foreach (['admin', 'teknisi', 'pelanggan'] as $roleName) {
+            Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+        }
+
         $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole('admin');
         $pelanggan = User::factory()->create(['is_active' => true]);
+        $pelanggan->assignRole('pelanggan');
         $teknisi = User::factory()->create(['is_active' => true]);
+        $teknisi->assignRole('teknisi');
         $token = $admin->createToken('test')->plainTextToken;
 
         // Platform CRUD

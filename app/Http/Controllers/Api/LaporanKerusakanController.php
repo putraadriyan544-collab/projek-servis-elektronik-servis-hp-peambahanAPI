@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Enums\LabelKerusakan;
 use App\Enums\StatusStokPart;
 use App\Models\LaporanKerusakan;
+use App\Models\Servis;
 use App\Models\Sparepart;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class LaporanKerusakanController extends BaseApiController
@@ -19,8 +21,36 @@ class LaporanKerusakanController extends BaseApiController
 
     protected string $resourceLabel = 'Laporan Kerusakan';
 
+    protected function authorizeAction(Request $request, string $action, ?Model $record = null): void
+    {
+        $user = $request->user();
+
+        if ($action === 'show') {
+            Gate::forUser($user)->authorize('view', $record->servis);
+            abort_if($user?->hasRole('pelanggan') && ! $user?->hasRole('admin'), 403);
+
+            return;
+        }
+
+        if ($action === 'store') {
+            abort_unless($user?->hasAnyRole(['admin', 'teknisi']), 403);
+
+            return;
+        }
+
+        if (in_array($action, ['update', 'destroy'], true)) {
+            abort_unless($user?->hasRole('admin'), 403);
+        }
+    }
+
     protected function applyFilters(Builder $query, Request $request): Builder
     {
+        $user = $request->user();
+        if ($user?->hasRole('pelanggan') && ! $user?->hasRole('admin')) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $this->scopeServisRelation($query, $request);
         if ($request->filled('servis_id')) {
             $query->where('servis_id', $request->integer('servis_id'));
         }
@@ -84,11 +114,19 @@ class LaporanKerusakanController extends BaseApiController
 
     protected function prepareStoreData(array $validated, Request $request): array
     {
+        $user = $request->user();
+        if (! $user?->hasRole('admin')) {
+            $servis = Servis::findOrFail($validated['servis_id']);
+            abort_unless($servis->teknisi_id === $user?->id, 403);
+            $validated['teknisi_id'] = $user?->id;
+        } else {
+            $validated['teknisi_id'] ??= $user?->id;
+        }
+
         $sparepart = Sparepart::findOrFail($validated['sparepart_id']);
         $jumlah = (int) ($validated['jumlah'] ?? 1);
         $hargaBeli = (int) ($validated['harga_beli_snapshot'] ?? $sparepart->harga_beli);
 
-        $validated['teknisi_id'] ??= $request->user()?->id;
         $validated['jumlah'] = $jumlah;
         $validated['harga_beli_snapshot'] = $hargaBeli;
         $validated['total_kerugian_modal'] ??= $hargaBeli * $jumlah;

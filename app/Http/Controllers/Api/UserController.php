@@ -91,7 +91,7 @@ class UserController extends BaseApiController
     protected function afterSave(Model $record, array $validated, Request $request): void
     {
         /** @var User $record */
-        if (! empty($validated['role'])) {
+        if (! empty($validated['role']) && $request->user()?->hasRole('admin')) {
             $record->syncRoles([$validated['role']]);
         }
     }

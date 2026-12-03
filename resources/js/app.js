@@ -52,6 +52,7 @@ function initFormConfirmation() {
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('aria-labelledby', 'action-confirm-title');
         modal.className = 'fixed inset-0 z-[60] hidden items-center justify-center bg-black/40 px-4';
+        // Template statis; semua teks dinamis diisi via .textContent di bawah untuk mencegah DOM-XSS.
         modal.innerHTML = `
             <div class="w-full max-w-sm rounded-xl bg-white border border-outline-variant p-6 shadow-lg flex flex-col gap-4">
                 <div class="flex items-start gap-3">

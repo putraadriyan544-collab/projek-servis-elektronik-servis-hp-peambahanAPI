@@ -8,6 +8,7 @@ use App\Models\Pembayaran;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class PembayaranController extends BaseApiController
@@ -18,8 +19,24 @@ class PembayaranController extends BaseApiController
 
     protected string $resourceLabel = 'Pembayaran';
 
+    protected function authorizeAction(Request $request, string $action, ?Model $record = null): void
+    {
+        $user = $request->user();
+
+        if ($action === 'show') {
+            Gate::forUser($user)->authorize('view', $record->servis);
+
+            return;
+        }
+
+        if (in_array($action, ['store', 'update', 'destroy'], true)) {
+            abort_unless($user?->hasRole('admin'), 403);
+        }
+    }
+
     protected function applyFilters(Builder $query, Request $request): Builder
     {
+        $this->scopeServisRelation($query, $request);
         if ($request->filled('servis_id')) {
             $query->where('servis_id', $request->integer('servis_id'));
         }
@@ -63,7 +80,7 @@ class PembayaranController extends BaseApiController
 
     protected function prepareStoreData(array $validated, Request $request): array
     {
-        $validated['dicatat_oleh_id'] ??= $request->user()?->id;
+        $validated['dicatat_oleh_id'] = $request->user()?->id;
         $validated['dibayar_at'] ??= now();
 
         return $validated;

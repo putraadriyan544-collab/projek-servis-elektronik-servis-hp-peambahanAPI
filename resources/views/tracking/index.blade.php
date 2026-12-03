@@ -1,10 +1,20 @@
 @php
-    $waUrl = filled($landing?->whatsapp_url) ? $landing->whatsapp_url : '#kontak';
-    $waIsExternal = filled($landing?->whatsapp_url);
-    $igUrl = filled($landing?->instagram_url) ? $landing->instagram_url : '#kontak';
-    $igIsExternal = filled($landing?->instagram_url);
-    $tiktokUrl = filled($landing?->tiktok_url) ? $landing->tiktok_url : '#kontak';
-    $tiktokIsExternal = filled($landing?->tiktok_url);
+    $safeExternalUrl = static function (?string $url): ?string {
+        if (! filled($url)) {
+            return null;
+        }
+        $scheme = parse_url($url, PHP_URL_SCHEME);
+        return in_array(strtolower((string) $scheme), ['http', 'https'], true) ? $url : null;
+    };
+    $safeWaUrl = $safeExternalUrl($landing?->whatsapp_url);
+    $safeIgUrl = $safeExternalUrl($landing?->instagram_url);
+    $safeTiktokUrl = $safeExternalUrl($landing?->tiktok_url);
+    $waUrl = $safeWaUrl ?? '#kontak';
+    $waIsExternal = $safeWaUrl !== null;
+    $igUrl = $safeIgUrl ?? '#kontak';
+    $igIsExternal = $safeIgUrl !== null;
+    $tiktokUrl = $safeTiktokUrl ?? '#kontak';
+    $tiktokIsExternal = $safeTiktokUrl !== null;
     $hasOperasional = filled($landing?->hari_buka) && filled($landing?->jam_buka) && filled($landing?->hari_tutup) && filled($landing?->jam_tutup);
 @endphp
 
