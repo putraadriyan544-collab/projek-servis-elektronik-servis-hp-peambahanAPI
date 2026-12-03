@@ -1,0 +1,79 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+        'Courier New', monospace;
+
+    --color-primary: #0037B0;
+    --color-on-primary: #FFFFFF;
+    --color-primary-deep: #002681;
+    --color-primary-soft: #DCE1FF;
+    --color-on-primary-soft: #001551;
+    --color-primary-container: #1D4ED8;
+    --color-on-primary-container: #FFFFFF;
+
+    --color-secondary: #4D5B94;
+    --color-on-secondary: #FFFFFF;
+    --color-secondary-dark: #04164D;
+    --color-on-secondary-dark: #FFFFFF;
+    --color-secondary-container: #DCE1FF;
+    --color-on-secondary-container: #1D2C63;
+
+    --color-tertiary: #7F2500;
+    --color-on-tertiary: #FFFFFF;
+    --color-tertiary-container: #FFDBD0;
+    --color-on-tertiary-container: #390C00;
+
+    --color-whatsapp: #006E2D;
+    --color-on-whatsapp: #FFFFFF;
+
+    --color-success: #15803D;
+    --color-on-success: #FFFFFF;
+    --color-success-container: #DCFCE7;
+    --color-on-success-container: #14532D;
+
+    --color-warning: #B45309;
+    --color-on-warning: #FFFFFF;
+    --color-warning-container: #FEF3C7;
+    --color-on-warning-container: #78350F;
+
+    --color-info: #0369A1;
+    --color-on-info: #FFFFFF;
+    --color-info-container: #E0F2FE;
+    --color-on-info-container: #0C4A6E;
+
+    --color-error: #BA1A1A;
+    --color-on-error: #FFFFFF;
+    --color-error-container: #FFDAD6;
+    --color-on-error-container: #93000A;
+
+    --color-surface: #F8FAFC;
+    --color-surface-card: #FFFFFF;
+    --color-on-surface-card: #181B27;
+    --color-surface-low: #F1F5F9;
+    --color-surface-variant: #EFF1F3;
+    --color-surface-container: #E8EEF5;
+    --color-on-surface: #1A1B23;
+    --color-on-surface-variant: #434655;
+    --color-outline: #64748B;
+    --color-outline-variant: #CBD5E1;
+}
+
+.material-symbols-outlined {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1 !important;
+    box-sizing: content-box;
+    overflow: hidden;
+    white-space: nowrap;
+    direction: ltr;
+    vertical-align: middle;
+}
