@@ -72,7 +72,8 @@
                             <th class="py-2 pr-3">Total Modal</th>
                             <th class="py-2 pr-3">Label</th>
                             <th class="py-2 pr-3">Stok Pengganti</th>
-                            <th class="py-2">Bukti Foto</th>
+                            <th class="py-2 pr-3">Bukti Foto</th>
+                            <th class="py-2">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-outline-variant">
@@ -93,8 +94,30 @@
                                     @endif
                                 </td>
                                 <td class="py-2 pr-3 text-xs">{{ $laporan->status_penggantian->label() }}</td>
-                                <td class="py-2">
+                                <td class="py-2 pr-3">
                                     <a href="{{ route('servis.foto-kerusakan', [$servis, $laporan]) }}" target="_blank" class="text-xs font-semibold text-primary hover:underline">Lihat Foto</a>
+                                </td>
+                                <td class="py-2">
+                                    @if ($servis->tahap === \App\Enums\TahapServis::Perbaikan && $laporan->label === null)
+                                        <form
+                                            method="POST"
+                                            action="{{ route('teknisi.servis.perbaikan.kerusakan.destroy', [$servis, $laporan]) }}"
+                                            data-confirm-message="Apakah Anda yakin ingin menghapus laporan kerusakan ini?"
+                                            data-confirm-title="Hapus Laporan Kerusakan"
+                                            data-confirm-button="Ya, Hapus"
+                                        >
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-error text-on-error text-xs font-semibold hover:opacity-95">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 text-xs font-medium text-on-surface-variant">
+                                            <span class="material-symbols-outlined text-sm" aria-hidden="true">lock</span>
+                                            Terkunci
+                                        </span>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
@@ -146,42 +169,20 @@
     </article>
 
     @if ($servis->tahap === \App\Enums\TahapServis::Perbaikan)
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <article class="rounded-xl bg-white border border-outline-variant p-6 flex flex-col gap-3">
-                <h2 class="text-base font-semibold text-on-surface">Ajukan Part Tambahan</h2>
-                <p class="text-xs text-on-surface-variant">
-                    Jika ditemukan kebutuhan sparepart tambahan saat perbaikan, ajukan dengan alasan jelas. Persetujuan awal tetap tersimpan.
+        <article class="rounded-xl bg-white border border-outline-variant p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h2 class="text-base font-semibold text-on-surface">Selesai Perbaikan → Kirim ke QC</h2>
+                <p class="mt-1 text-xs text-on-surface-variant">
+                    Syarat kirim ke QC: semua laporan kerusakan pada servis ini sudah diberi label oleh Admin dan semua stok pengganti sudah dikeluarkan.
                 </p>
-                <form id="part-tambahan-form" method="POST" action="{{ route('teknisi.servis.perbaikan.part-tambahan.store', $servis) }}" novalidate class="flex flex-col gap-3">
-                    @csrf
-                    <div>
-                        <label for="alasan" class="block text-xs font-semibold text-on-surface">Alasan Kebutuhan Part Tambahan (Wajib)</label>
-                        <textarea id="alasan" name="alasan" rows="2" required aria-describedby="error-alasan" class="mt-1 block w-full rounded-lg border border-outline-variant px-3 py-2 text-sm">{{ old('alasan') }}</textarea>
-                        <p id="error-alasan" class="mt-1 text-xs text-error hidden" role="alert"></p>
-                    </div>
-                    <div class="flex justify-end">
-                        <button type="submit" class="px-4 py-2 rounded-lg border border-primary text-primary text-xs font-semibold hover:bg-surface-low">
-                            Ajukan Part Tambahan → Kembali ke Diagnosa
-                        </button>
-                    </div>
-                </form>
-            </article>
-
-            <article class="rounded-xl bg-white border border-outline-variant p-6 flex flex-col justify-between gap-3">
-                <div>
-                    <h2 class="text-base font-semibold text-on-surface">Selesai Perbaikan → Kirim ke QC</h2>
-                    <p class="mt-1 text-xs text-on-surface-variant">
-                        Syarat kirim ke QC: semua laporan kerusakan pada servis ini sudah diberi label oleh Admin dan semua stok pengganti sudah dikeluarkan.
-                    </p>
-                </div>
-                <form method="POST" action="{{ route('teknisi.servis.perbaikan.kirim-qc', $servis) }}" class="flex justify-end">
-                    @csrf
-                    <button type="submit" class="px-5 py-2.5 rounded-lg bg-success text-on-success text-sm font-semibold">
-                        Kirim ke Tahap QC
-                    </button>
-                </form>
-            </article>
-        </div>
+            </div>
+            <form method="POST" action="{{ route('teknisi.servis.perbaikan.kirim-qc', $servis) }}" class="flex justify-end shrink-0">
+                @csrf
+                <button type="submit" class="px-5 py-2.5 rounded-lg bg-success text-on-success text-sm font-semibold">
+                    Kirim ke Tahap QC
+                </button>
+            </form>
+        </article>
     @endif
 
     <script>
@@ -347,42 +348,6 @@
                         if (firstInvalid && typeof firstInvalid.focus === 'function') {
                             firstInvalid.focus();
                         }
-                    }
-                });
-            }
-
-            // 2. Form Ajukan Part Tambahan
-            const partTambahanForm = document.getElementById('part-tambahan-form');
-            if (partTambahanForm) {
-                const alasanInput = document.getElementById('alasan');
-                const alasanError = document.getElementById('error-alasan');
-
-                function validateAlasan() {
-                    if (!alasanInput) return true;
-                    const msg = validateTextNoSymbol(alasanInput.value, 'Alasan kebutuhan part tambahan', 5);
-                    setFieldError(alasanInput, alasanError, msg);
-                    return msg === '';
-                }
-
-                if (alasanInput) {
-                    alasanInput.addEventListener('blur', function () {
-                        alasanInput.dataset.touched = 'true';
-                        validateAlasan();
-                    });
-                    alasanInput.addEventListener('input', function () {
-                        const spaceOnly = alasanInput.value.length > 0 && alasanInput.value.trim() === '';
-                        const hasSymbol = /[^\p{L}0-9\s]/u.test(alasanInput.value);
-                        if (spaceOnly || hasSymbol || alasanInput.dataset.touched === 'true') {
-                            validateAlasan();
-                        }
-                    });
-                }
-
-                partTambahanForm.addEventListener('submit', function (event) {
-                    if (alasanInput) alasanInput.dataset.touched = 'true';
-                    if (!validateAlasan()) {
-                        event.preventDefault();
-                        if (alasanInput) alasanInput.focus();
                     }
                 });
             }

@@ -307,4 +307,59 @@ class PersetujuanServisTest extends TestCase
             ])
             ->assertSessionHasErrors('alasan_batal');
     }
+
+    public function test_admin_can_toggle_stok_repeatedly_before_mulai_perbaikan_and_locked_afterwards(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $sparepart = Sparepart::factory()->create(['stok' => 5]);
+        $servis = Servis::factory()->persetujuan()->create([
+            'keputusan_admin' => StatusKeputusan::Setuju,
+            'keputusan_pelanggan' => StatusKeputusan::Setuju,
+            'wajib_dp' => false,
+        ]);
+        $part = ServisPart::factory()->create([
+            'servis_id' => $servis->id,
+            'sparepart_id' => $sparepart->id,
+            'jumlah' => 2,
+            'status_stok' => StatusStokPart::BelumDikeluarkan,
+        ]);
+
+        // 1. Keluarkan stok pertama kali -> stok 5 - 2 = 3
+        $this->actingAs($admin)
+            ->post(route('admin.servis.persetujuan.stok.keluarkan', [$servis, $part]))
+            ->assertRedirect(route('admin.servis.persetujuan', $servis));
+        $this->assertSame(3, $sparepart->fresh()->stok);
+        $this->assertSame(StatusStokPart::SudahDikeluarkan, $part->fresh()->status_stok);
+
+        // 2. Kembalikan stok -> stok 3 + 2 = 5, dan pindah ke perbaikan ditolak karena stok belum keluar
+        $this->actingAs($admin)
+            ->post(route('admin.servis.persetujuan.stok.kembalikan', [$servis, $part]))
+            ->assertRedirect(route('admin.servis.persetujuan', $servis));
+        $this->assertSame(5, $sparepart->fresh()->stok);
+        $this->assertSame(StatusStokPart::Dikembalikan, $part->fresh()->status_stok);
+
+        $this->actingAs($admin)
+            ->post(route('admin.servis.persetujuan.mulai-perbaikan', $servis))
+            ->assertSessionHasErrors('servis');
+        $this->assertSame(TahapServis::Persetujuan, $servis->fresh()->tahap);
+
+        // 3. Keluarkan stok lagi dari status Dikembalikan -> stok 5 - 2 = 3
+        $this->actingAs($admin)
+            ->post(route('admin.servis.persetujuan.stok.keluarkan', [$servis, $part]))
+            ->assertRedirect(route('admin.servis.persetujuan', $servis));
+        $this->assertSame(3, $sparepart->fresh()->stok);
+        $this->assertSame(StatusStokPart::SudahDikeluarkan, $part->fresh()->status_stok);
+
+        // 4. Pindah ke Proses Perbaikan berhasil saat semua stok sudah keluar
+        $this->actingAs($admin)
+            ->post(route('admin.servis.persetujuan.mulai-perbaikan', $servis))
+            ->assertRedirect(route('admin.servis.index'));
+        $this->assertSame(TahapServis::Perbaikan, $servis->fresh()->tahap);
+
+        // 5. Setelah pindah ke Proses Perbaikan, pengembalian stok tahap persetujuan ditolak
+        $this->actingAs($admin)
+            ->post(route('admin.servis.persetujuan.stok.kembalikan', [$servis, $part]))
+            ->assertSessionHasErrors('stok');
+        $this->assertSame(3, $sparepart->fresh()->stok);
+    }
 }

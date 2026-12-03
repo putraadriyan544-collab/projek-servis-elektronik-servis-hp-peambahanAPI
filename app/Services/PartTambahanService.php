@@ -26,44 +26,6 @@ class PartTambahanService
         private readonly ServisTransitionService $transitionService,
     ) {}
 
-    public function ajukanDariPerbaikan(Servis $servis, string $alasan, User $teknisi): PengajuanPartTambahan
-    {
-        return DB::transaction(function () use ($servis, $alasan, $teknisi): PengajuanPartTambahan {
-            /** @var Servis $locked */
-            $locked = Servis::query()->whereKey($servis->id)->lockForUpdate()->firstOrFail();
-
-            if ($locked->tahap !== TahapServis::Perbaikan || $locked->teknisi_id !== $teknisi->id) {
-                throw new DomainException('Part tambahan hanya dapat diajukan teknisi tugas pada tahap Perbaikan.');
-            }
-
-            if ($locked->sedang_part_tambahan) {
-                throw new DomainException('Pengajuan part tambahan sedang berlangsung.');
-            }
-
-            $pengajuan = PengajuanPartTambahan::create([
-                'servis_id' => $locked->id,
-                'teknisi_id' => $teknisi->id,
-                'alasan' => $alasan,
-                'keputusan_admin' => StatusKeputusan::Menunggu,
-                'keputusan_pelanggan' => StatusKeputusan::Menunggu,
-                'diwakilkan_admin' => false,
-                'status' => 'diagnosa',
-            ]);
-
-            $this->transitionService->transition(
-                $locked,
-                TahapServis::Diagnosa,
-                $teknisi,
-                "Pengajuan part tambahan: {$alasan}",
-                function (Servis $s): void {
-                    $s->sedang_part_tambahan = true;
-                },
-            );
-
-            return $pengajuan;
-        });
-    }
-
     public function keputusanAdmin(Servis $servis, PengajuanPartTambahan $pengajuan, StatusKeputusan $keputusan): PengajuanPartTambahan
     {
         return DB::transaction(function () use ($servis, $pengajuan, $keputusan): PengajuanPartTambahan {

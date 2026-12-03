@@ -195,4 +195,41 @@ class PerbaikanServisService
             );
         });
     }
+
+    public function hapusLaporanKerusakan(Servis $servis, LaporanKerusakan $laporan, User $teknisi): void
+    {
+        $fotoPath = DB::transaction(function () use ($servis, $laporan, $teknisi): string {
+            /** @var Servis $lockedServis */
+            $lockedServis = Servis::query()->whereKey($servis->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedServis->tahap !== TahapServis::Perbaikan || $lockedServis->teknisi_id !== $teknisi->id) {
+                throw new DomainException('Laporan kerusakan hanya dapat dihapus oleh teknisi tugas pada tahap Proses Perbaikan.');
+            }
+
+            /** @var LaporanKerusakan $lockedLaporan */
+            $lockedLaporan = LaporanKerusakan::query()
+                ->whereKey($laporan->id)
+                ->where('servis_id', $lockedServis->id)
+                ->where('teknisi_id', $teknisi->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedLaporan->label !== null) {
+                throw new DomainException('Laporan kerusakan yang sudah diberi label tidak dapat dihapus karena sudah terkunci.');
+            }
+
+            if ($lockedLaporan->status_penggantian !== StatusStokPart::BelumDikeluarkan) {
+                throw new DomainException('Laporan kerusakan dengan stok pengganti yang sudah dikeluarkan tidak dapat dihapus.');
+            }
+
+            $fotoPath = $lockedLaporan->foto_path;
+            $lockedLaporan->delete();
+
+            return $fotoPath;
+        });
+
+        if ($fotoPath !== '') {
+            Storage::disk('local')->delete($fotoPath);
+        }
+    }
 }

@@ -46,7 +46,6 @@ use App\Http\Controllers\Teknisi\DiagnosaController as TeknisiDiagnosaController
 use App\Http\Controllers\Teknisi\KirimQcController;
 use App\Http\Controllers\Teknisi\LaporanController as TeknisiLaporanController;
 use App\Http\Controllers\Teknisi\LaporanKerusakanController;
-use App\Http\Controllers\Teknisi\PartTambahanController as TeknisiPartTambahanController;
 use App\Http\Controllers\Teknisi\PerbaikanController as TeknisiPerbaikanController;
 use App\Http\Controllers\Teknisi\PersetujuanController as TeknisiPersetujuanController;
 use App\Http\Controllers\Teknisi\QcController as TeknisiQcController;
@@ -148,7 +147,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/servis/{servis}/persetujuan', [TeknisiPersetujuanController::class, 'show'])->name('servis.persetujuan');
         Route::get('/servis/{servis}/perbaikan', [TeknisiPerbaikanController::class, 'show'])->name('servis.perbaikan');
         Route::post('/servis/{servis}/perbaikan/kerusakan', [LaporanKerusakanController::class, 'store'])->name('servis.perbaikan.kerusakan.store');
-        Route::post('/servis/{servis}/perbaikan/part-tambahan', [TeknisiPartTambahanController::class, 'store'])->name('servis.perbaikan.part-tambahan.store');
+        Route::delete('/servis/{servis}/perbaikan/kerusakan/{laporan}', [LaporanKerusakanController::class, 'destroy'])->name('servis.perbaikan.kerusakan.destroy');
         Route::post('/servis/{servis}/perbaikan/kirim-qc', KirimQcController::class)->name('servis.perbaikan.kirim-qc');
         Route::get('/servis/{servis}/qc-penyerahan', [TeknisiQcController::class, 'show'])->name('servis.qc-penyerahan');
         Route::post('/servis/{servis}/qc', [TeknisiQcController::class, 'store'])->name('servis.qc.store');

@@ -25,7 +25,7 @@ class PersetujuanController extends Controller
 
         $menungguSparepart = $servis->parts
             ->where('status_persetujuan', '!=', 'ditolak')
-            ->contains(fn ($p) => $p->status_stok === StatusStokPart::BelumDikeluarkan && ($p->sparepart?->stok ?? 0) < $p->jumlah);
+            ->contains(fn ($p) => in_array($p->status_stok, [StatusStokPart::BelumDikeluarkan, StatusStokPart::Dikembalikan], true) && ($p->sparepart?->stok ?? 0) < $p->jumlah);
 
         $semuaPartKeluar = $servis->parts
             ->where('status_persetujuan', '!=', 'ditolak')

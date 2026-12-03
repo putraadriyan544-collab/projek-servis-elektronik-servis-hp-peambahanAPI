@@ -195,6 +195,10 @@ class PersetujuanServisService
             $lockedServis = Servis::query()->whereKey($servis->id)->lockForUpdate()->firstOrFail();
 
             if ($lockedServis->tahap !== TahapServis::Persetujuan) {
+                throw new DomainException('Pengembalian stok hanya dapat dilakukan selama servis masih di tahap Persetujuan.');
+            }
+
+            if ($lockedServis->tahap !== TahapServis::Persetujuan) {
                 throw new DomainException('Pengeluaran stok part tahap persetujuan hanya dilakukan di tahap Persetujuan.');
             }
 
@@ -209,7 +213,7 @@ class PersetujuanServisService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($lockedPart->status_stok !== StatusStokPart::BelumDikeluarkan) {
+            if (! in_array($lockedPart->status_stok, [StatusStokPart::BelumDikeluarkan, StatusStokPart::Dikembalikan], true)) {
                 throw new DomainException('Stok untuk sparepart ini sudah dikeluarkan.');
             }
 
@@ -247,6 +251,10 @@ class PersetujuanServisService
         return DB::transaction(function () use ($servis, $servisPart, $admin): ServisPart {
             /** @var Servis $lockedServis */
             $lockedServis = Servis::query()->whereKey($servis->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedServis->tahap !== TahapServis::Persetujuan) {
+                throw new DomainException('Pengembalian stok hanya dapat dilakukan selama servis masih di tahap Persetujuan.');
+            }
 
             /** @var ServisPart $lockedPart */
             $lockedPart = ServisPart::query()

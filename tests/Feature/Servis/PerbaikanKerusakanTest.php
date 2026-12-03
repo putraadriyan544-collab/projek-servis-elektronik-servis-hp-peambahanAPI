@@ -206,12 +206,20 @@ class PerbaikanKerusakanTest extends TestCase
 
         $servis = $this->createPerbaikanServis($teknisi, $pelanggan, $partAwal, dp: 100000);
 
-        // Teknisi ajukan part tambahan dengan alasan
-        $this->actingAs($teknisi)
-            ->post(route('teknisi.servis.perbaikan.part-tambahan.store', $servis), [
-                'alasan' => 'Baterai ikut kembung saat pembongkaran.',
-            ])
-            ->assertRedirect(route('teknisi.servis.diagnosa', $servis));
+        // Setup pengajuan part tambahan (fitur pengajuan oleh teknisi telah dihapus)
+        PengajuanPartTambahan::create([
+            'servis_id' => $servis->id,
+            'teknisi_id' => $teknisi->id,
+            'alasan' => 'Baterai ikut kembung saat pembongkaran.',
+            'keputusan_admin' => StatusKeputusan::Menunggu,
+            'keputusan_pelanggan' => StatusKeputusan::Menunggu,
+            'diwakilkan_admin' => false,
+            'status' => 'diagnosa',
+        ]);
+        $servis->update([
+            'tahap' => TahapServis::Diagnosa,
+            'sedang_part_tambahan' => true,
+        ]);
 
         $servis->refresh();
         $this->assertSame(TahapServis::Diagnosa, $servis->tahap);
@@ -308,11 +316,20 @@ class PerbaikanKerusakanTest extends TestCase
         $this->actingAs($admin)
             ->post(route('admin.servis.kerusakan.stok-pengganti', [$servis, $laporan]));
 
-        // Ajukan part tambahan & isi diagnosa
-        $this->actingAs($teknisi)
-            ->post(route('teknisi.servis.perbaikan.part-tambahan.store', $servis), [
-                'alasan' => 'IC Charge ikut mati.',
-            ]);
+        // Setup pengajuan part tambahan & isi diagnosa
+        PengajuanPartTambahan::create([
+            'servis_id' => $servis->id,
+            'teknisi_id' => $teknisi->id,
+            'alasan' => 'IC Charge ikut mati.',
+            'keputusan_admin' => StatusKeputusan::Menunggu,
+            'keputusan_pelanggan' => StatusKeputusan::Menunggu,
+            'diwakilkan_admin' => false,
+            'status' => 'diagnosa',
+        ]);
+        $servis->update([
+            'tahap' => TahapServis::Diagnosa,
+            'sedang_part_tambahan' => true,
+        ]);
         $this->actingAs($teknisi)
             ->post(route('teknisi.servis.diagnosa.store', $servis), [
                 'parts' => [
@@ -365,5 +382,78 @@ class PerbaikanKerusakanTest extends TestCase
 
         // Kerugian barang rusak (KR snapshot 20% = 20000) masuk ke sisa_potongan teknisi
         $this->assertSame(20000, $teknisi->fresh()->sisa_potongan);
+    }
+
+    public function test_teknisi_dapat_hapus_laporan_belum_berlabel_dan_terkunci_setelah_dilabeli(): void
+    {
+        Storage::fake('local');
+        $this->seedPengaturan();
+
+        $admin = User::factory()->admin()->create();
+        $teknisi = User::factory()->teknisi()->create();
+        $teknisiLain = User::factory()->teknisi()->create();
+        $pelanggan = User::factory()->pelanggan()->create();
+        $sparepart = Sparepart::factory()->create(['stok' => 5]);
+
+        $servis = $this->createPerbaikanServis($teknisi, $pelanggan, $sparepart);
+
+        // 1. Buat laporan kerusakan pertama -> belum berlabel -> tombol Hapus tampil & bisa dihapus
+        $this->actingAs($teknisi)
+            ->post(route('teknisi.servis.perbaikan.kerusakan.store', $servis), [
+                'sparepart_id' => $sparepart->id,
+                'jumlah' => 1,
+                'kronologi' => 'Fleksibel sobek saat dicoba.',
+                'foto' => UploadedFile::fake()->image('rusak1.jpg'),
+            ])
+            ->assertRedirect(route('teknisi.servis.perbaikan', $servis));
+
+        $laporan1 = LaporanKerusakan::query()->firstOrFail();
+        Storage::disk('local')->assertExists($laporan1->foto_path);
+
+        $this->actingAs($teknisi)
+            ->get(route('teknisi.servis.perbaikan', $servis))
+            ->assertOk()
+            ->assertSee('Hapus');
+
+        // Teknisi lain tidak boleh menghapus
+        $this->actingAs($teknisiLain)
+            ->delete(route('teknisi.servis.perbaikan.kerusakan.destroy', [$servis, $laporan1]))
+            ->assertForbidden();
+
+        // Teknisi tugas menghapus laporan belum berlabel -> berhasil & foto ikut terhapus
+        $fotoPath1 = $laporan1->foto_path;
+        $this->actingAs($teknisi)
+            ->delete(route('teknisi.servis.perbaikan.kerusakan.destroy', [$servis, $laporan1]))
+            ->assertRedirect(route('teknisi.servis.perbaikan', $servis));
+
+        $this->assertDatabaseMissing('laporan_kerusakans', ['id' => $laporan1->id]);
+        Storage::disk('local')->assertMissing($fotoPath1);
+
+        // 2. Buat laporan kedua lalu Admin memberi label -> laporan terkunci
+        $this->actingAs($teknisi)
+            ->post(route('teknisi.servis.perbaikan.kerusakan.store', $servis), [
+                'sparepart_id' => $sparepart->id,
+                'jumlah' => 1,
+                'kronologi' => 'Konektor patah.',
+                'foto' => UploadedFile::fake()->image('rusak2.jpg'),
+            ]);
+
+        $laporan2 = LaporanKerusakan::query()->firstOrFail();
+
+        $this->actingAs($admin)
+            ->post(route('admin.servis.kerusakan.label', [$servis, $laporan2]), [
+                'label' => LabelKerusakan::KR->value,
+            ]);
+
+        $this->actingAs($teknisi)
+            ->get(route('teknisi.servis.perbaikan', $servis))
+            ->assertOk()
+            ->assertSee('Terkunci');
+
+        $this->actingAs($teknisi)
+            ->delete(route('teknisi.servis.perbaikan.kerusakan.destroy', [$servis, $laporan2]))
+            ->assertSessionHasErrors('kerusakan');
+
+        $this->assertDatabaseHas('laporan_kerusakans', ['id' => $laporan2->id]);
     }
 }

@@ -127,8 +127,8 @@
                             <td class="py-3 pr-3 tabular-nums">{{ $part->sparepart?->stok ?? 0 }}</td>
                             <td class="py-3 pr-3">{{ $part->status_stok->label() }}</td>
                             <td class="py-3">
-                                @if ($servis->keputusan_admin === \App\Enums\StatusKeputusan::Setuju)
-                                    @if ($part->status_stok === \App\Enums\StatusStokPart::BelumDikeluarkan)
+                                @if ($servis->tahap === \App\Enums\TahapServis::Persetujuan && $servis->keputusan_admin === \App\Enums\StatusKeputusan::Setuju)
+                                    @if (in_array($part->status_stok, [\App\Enums\StatusStokPart::BelumDikeluarkan, \App\Enums\StatusStokPart::Dikembalikan], true))
                                         <form method="POST" action="{{ route('admin.servis.persetujuan.stok.keluarkan', [$servis, $part]) }}">
                                             @csrf
                                             <button type="submit" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold">Keluarkan Stok</button>
@@ -139,8 +139,10 @@
                                             <button type="submit" class="px-3 py-1.5 rounded-lg border border-outline-variant text-xs font-semibold text-warning hover:bg-surface-low">Kembalikan Stok</button>
                                         </form>
                                     @endif
-                                @else
+                                @elseif ($servis->keputusan_admin !== \App\Enums\StatusKeputusan::Setuju)
                                     <span class="text-xs text-on-surface-variant">Menunggu persetujuan Admin</span>
+                                @else
+                                    <span class="text-xs text-on-surface-variant">Terkunci</span>
                                 @endif
                             </td>
                         </tr>
