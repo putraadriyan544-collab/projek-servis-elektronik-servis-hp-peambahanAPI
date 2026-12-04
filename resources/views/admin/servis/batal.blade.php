@@ -1,6 +1,6 @@
 <x-admin-layout title="Perbaikan Batal & Struk Batal — Admin HidayahService">
     <x-slot name="header">
-        <h1 class="text-xl font-bold text-on-surface">Perbaikan Batal & Struk Batal</h1>
+        <h1 class="text-xl font-bold text-on-surface">Perbaikan Batal &amp; Struk Batal</h1>
     </x-slot>
 
     <x-slot name="headerActions">
@@ -10,14 +10,16 @@
         </button>
     </x-slot>
 
+    <x-struk-styles />
+
     @if (session('status'))
-        <div class="rounded-lg border border-success/30 bg-success-container px-4 py-3 text-sm text-on-success-container">
+        <div class="max-w-[560px] mx-auto w-full rounded-lg border border-success/30 bg-success-container px-4 py-3 text-sm text-on-success-container print:hidden">
             {{ session('status') }}
         </div>
     @endif
 
     @if ($errors->any())
-        <div class="rounded-lg border border-error/30 bg-error-container px-4 py-3 text-sm text-on-error-container">
+        <div class="max-w-[560px] mx-auto w-full rounded-lg border border-error/30 bg-error-container px-4 py-3 text-sm text-on-error-container print:hidden">
             <ul class="list-disc pl-5 space-y-1">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -26,72 +28,106 @@
         </div>
     @endif
 
-    <article class="max-w-xl mx-auto w-full rounded-xl bg-white border border-outline-variant p-6 shadow-sm flex flex-col gap-4">
-        <header class="flex items-center justify-between border-b border-outline-variant pb-3">
-            <div>
-                <span class="font-mono text-base font-bold">{{ $servis->kode_service }}</span>
-                <p class="text-xs text-on-surface-variant">
-                    {{ $servis->pelanggan?->name }} • {{ $servis->tipeHp?->merk?->nama }} {{ $servis->tipeHp?->nama }}
-                </p>
-            </div>
-            <x-status-badge variant="error" icon="cancel" label="Perbaikan Batal" />
+    <article class="receipt">
+        <header class="receipt-header">
+            <h2>HidayahService</h2>
+            <p>STRUK PEMBATALAN SERVIS</p>
+            <p class="mono">{{ $servis->kode_service }}</p>
         </header>
 
-        <dl class="grid grid-cols-2 gap-y-2 text-sm">
-            <dt class="text-on-surface-variant">Keluhan</dt>
-            <dd class="text-right">{{ $servis->keluhan }}</dd>
+        <section class="section">
+            <h3 class="section-title">Informasi Servis &amp; Pembatalan</h3>
+            <table class="kv-table">
+                <tr>
+                    <td>Pelanggan</td>
+                    <td>{{ $servis->pelanggan?->name ?? '-' }}</td>
+                </tr>
+                <tr>
+                    <td>Unit HP</td>
+                    <td>{{ trim(($servis->tipeHp?->merk?->nama ?? '') . ' ' . ($servis->tipeHp?->nama ?? '')) ?: '-' }}</td>
+                </tr>
+                <tr>
+                    <td>Keluhan</td>
+                    <td>{{ $servis->keluhan }}</td>
+                </tr>
+                <tr>
+                    <td>Kondisi Unit</td>
+                    <td>{{ $servis->kondisi_awal }}</td>
+                </tr>
+                <tr>
+                    <td>Dibatalkan Oleh</td>
+                    <td style="text-transform: capitalize;">{{ $servis->dibatalkan_oleh ?? '—' }}</td>
+                </tr>
+                <tr>
+                    <td>Alasan Batal</td>
+                    <td>{{ $servis->alasan_batal ?? '—' }}</td>
+                </tr>
+                <tr>
+                    <td>Biaya Diagnosa</td>
+                    <td>
+                        @if ($servis->dibatalkan_oleh === 'admin')
+                            Rp 0
+                        @else
+                            Rp {{ number_format($servis->ada_biaya_diagnosa ? $servis->biaya_diagnosa : 0, 0, ',', '.') }}
+                        @endif
+                    </td>
+                </tr>
+            </table>
 
-            <dt class="text-on-surface-variant">Kondisi Unit</dt>
-            <dd class="text-right">{{ $servis->kondisi_awal }}</dd>
-
-            <dt class="text-on-surface-variant">Dibatalkan Oleh</dt>
-            <dd class="text-right font-semibold capitalize">{{ $servis->dibatalkan_oleh ?? '—' }}</dd>
-
-            <dt class="text-on-surface-variant">Alasan Batal</dt>
-            <dd class="text-right">{{ $servis->alasan_batal ?? '—' }}</dd>
-
-            <dt class="text-on-surface-variant">Biaya Diagnosa</dt>
-            <dd class="text-right font-semibold tabular-nums">
-                @if ($servis->dibatalkan_oleh === 'admin')
-                    Rp 0
-                @else
-                    Rp {{ number_format($servis->ada_biaya_diagnosa ? $servis->biaya_diagnosa : 0, 0, ',', '.') }}
-                @endif
-            </dd>
-
-            <dt class="text-on-surface-variant">Status Pembayaran</dt>
-            <dd class="text-right font-semibold">{{ $servis->status_pembayaran->label() }}</dd>
-        </dl>
+            <div class="status-box">
+                <span>STATUS PEMBAYARAN</span>
+                <span>{{ strtoupper($servis->status_pembayaran->label()) }}</span>
+            </div>
+        </section>
 
         @if ($servis->parts->isNotEmpty())
-            <div class="border-t border-outline-variant pt-3">
-                <h2 class="text-xs font-semibold text-on-surface-variant mb-2">Sparepart Saat Diagnosa</h2>
-                <ul class="space-y-1 text-xs">
-                    @foreach ($servis->parts as $part)
-                        <li class="flex justify-between">
-                            <span>{{ $part->nama_part_snapshot }} ({{ $part->jumlah }}x)</span>
-                            <span class="tabular-nums">Rp {{ number_format($part->harga_jual_snapshot * $part->jumlah, 0, ',', '.') }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
+            <section class="section">
+                <h3 class="section-title">Sparepart Saat Diagnosa</h3>
+                <table class="items-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th class="qty">Qty</th>
+                            <th class="num">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($servis->parts as $part)
+                            <tr>
+                                <td>{{ $part->nama_part_snapshot }}</td>
+                                <td class="qty">{{ $part->jumlah }}x</td>
+                                <td class="num">Rp {{ number_format($part->harga_jual_snapshot * $part->jumlah, 0, ',', '.') }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </section>
         @endif
 
         @if ($servis->pembayarans->isNotEmpty())
-            <div class="border-t border-outline-variant pt-3">
-                <h2 class="text-xs font-semibold text-on-surface-variant mb-2">Catatan Uang Masuk / Keluar</h2>
-                <ul class="space-y-1 text-xs">
-                    @foreach ($servis->pembayarans as $bayar)
-                        <li class="flex justify-between">
-                            <span>{{ $bayar->jenis->label() }} ({{ $bayar->metode->label() }})</span>
-                            <span class="font-semibold tabular-nums">Rp {{ number_format($bayar->nominal, 0, ',', '.') }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
+            <section class="section">
+                <h3 class="section-title">Catatan Uang Masuk / Keluar</h3>
+                <table class="items-table">
+                    <tbody>
+                        @foreach ($servis->pembayarans as $bayar)
+                            <tr>
+                                <td>{{ $bayar->jenis->label() }} ({{ $bayar->metode->label() }})</td>
+                                <td class="num">Rp {{ number_format($bayar->nominal, 0, ',', '.') }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </section>
         @endif
 
-        @if ($servis->dibatalkan_oleh === 'pelanggan' && $servis->ada_biaya_diagnosa && $servis->biaya_diagnosa > 0 && $servis->status_pembayaran === \App\Enums\StatusPembayaran::BelumDibayar)
+        <footer class="section footer-note">
+            <div>Dicetak pada {{ now()->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</div>
+            <div>Struk ini adalah bukti pembatalan unit servis HidayahService.</div>
+        </footer>
+    </article>
+
+    @if ($servis->dibatalkan_oleh === 'pelanggan' && $servis->ada_biaya_diagnosa && $servis->biaya_diagnosa > 0 && $servis->status_pembayaran === \App\Enums\StatusPembayaran::BelumDibayar)
+        <div class="max-w-[560px] mx-auto w-full print:hidden">
             <form
                 method="POST"
                 action="{{ route('admin.servis.batal.bayar-diagnosa', $servis) }}"
@@ -99,7 +135,7 @@
                 data-confirm-message="Pastikan biaya diagnosa sudah diterima. Catat sebagai Lunas?"
                 data-confirm-button="Ya, Catat Lunas"
                 data-confirm-variant="warning"
-                class="border-t border-outline-variant pt-3 flex flex-wrap gap-2 items-center justify-end"
+                class="rounded-lg border border-outline-variant bg-white p-4 flex flex-wrap gap-2 items-center justify-end"
             >
                 @csrf
                 <select name="metode" required class="rounded-lg border border-outline-variant px-3 py-1.5 text-sm">
@@ -111,6 +147,6 @@
                     Catat Lunas Biaya Diagnosa
                 </button>
             </form>
-        @endif
-    </article>
+        </div>
+    @endif
 </x-admin-layout>

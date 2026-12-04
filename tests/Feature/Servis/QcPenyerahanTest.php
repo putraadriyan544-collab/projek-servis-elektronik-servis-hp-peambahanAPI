@@ -182,6 +182,11 @@ class QcPenyerahanTest extends TestCase
             ->post(route('teknisi.servis.qc.store', $servis), ['hasil' => 'gagal', 'catatan' => 'Coba ubah'])
             ->assertForbidden();
 
+        // Admin tidak bisa cetak struk selesai sebelum tahap Selesai & Lunas
+        $this->actingAs($admin)
+            ->get(route('admin.servis.struk-selesai', $servis))
+            ->assertForbidden();
+
         // Admin tidak bisa Selesai sebelum Lunas
         $this->actingAs($admin)
             ->post(route('admin.servis.penyerahan.selesai', $servis))
@@ -229,6 +234,34 @@ class QcPenyerahanTest extends TestCase
         $this->assertSame(TahapServis::Selesai, $servis->tahap);
         $this->assertNotNull($servis->garansi_mulai_at);
         $this->assertNotNull($servis->keuangan_dibekukan_at);
+
+        // Setelah Selesai & Lunas, Admin dapat mengakses tombol & halaman cetak struk selesai
+        $this->actingAs($admin)
+            ->get(route('admin.servis.penyerahan', $servis))
+            ->assertOk()
+            ->assertSee('Cetak Struk Lunas');
+
+        $this->actingAs($admin)
+            ->get(route('admin.servis.index'))
+            ->assertOk()
+            ->assertSee('Cetak Struk');
+
+        $this->actingAs($admin)
+            ->get(route('admin.servis.struk-selesai', $servis))
+            ->assertOk()
+            ->assertSee('STRUK PEMBAYARAN')
+            ->assertSee($servis->kode_service)
+            ->assertSee('135.014')
+            ->assertSee('LUNAS')
+            ->assertSee('Masa Garansi');
+
+        // Non-admin ditolak mengakses struk selesai admin
+        $this->actingAs($pelanggan)
+            ->get(route('admin.servis.struk-selesai', $servis))
+            ->assertForbidden();
+        $this->actingAs($teknisi)
+            ->get(route('admin.servis.struk-selesai', $servis))
+            ->assertForbidden();
 
         // Setelah Selesai, label kerusakan terkunci (tidak bisa diubah Admin)
         $this->actingAs($admin)

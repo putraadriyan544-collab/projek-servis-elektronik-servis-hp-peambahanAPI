@@ -10,52 +10,80 @@
         </button>
     </x-slot>
 
+    <x-struk-styles />
+
     @if (session('status'))
-        <div class="rounded-lg border border-success/30 bg-success-container px-4 py-3 text-sm text-on-success-container">
+        <div class="max-w-[560px] mx-auto w-full rounded-lg border border-success/30 bg-success-container px-4 py-3 text-sm text-on-success-container print:hidden">
             {{ session('status') }}
         </div>
     @endif
 
-    <article class="max-w-lg mx-auto w-full rounded-xl bg-white border border-outline-variant p-6 shadow-sm flex flex-col gap-4">
-        <header class="border-b border-dashed border-outline-variant pb-4 text-center">
-            <h2 class="text-lg font-bold text-on-surface">HidayahService</h2>
-            <p class="text-xs text-on-surface-variant">Struk Penerimaan Unit (Hanya Admin)</p>
+    <article class="receipt">
+        <header class="receipt-header">
+            <h2>HidayahService</h2>
+            <p>STRUK PENERIMAAN SERVIS (ADMIN)</p>
+            <p class="mono">{{ $servis->kode_service }}</p>
         </header>
 
-        <dl class="grid grid-cols-2 gap-y-2.5 text-sm">
-            <dt class="text-on-surface-variant">Kode Service</dt>
-            <dd class="font-mono font-semibold text-right">{{ $servis->kode_service }}</dd>
+        <section class="section">
+            <h3 class="section-title">Informasi Servis</h3>
+            <table class="kv-table">
+                <tr>
+                    <td>Pelanggan</td>
+                    <td>{{ $servis->pelanggan?->name ?? '-' }}</td>
+                </tr>
+                <tr>
+                    <td>Email Pelanggan</td>
+                    <td class="mono">{{ $servis->pelanggan?->email ?? '-' }}</td>
+                </tr>
+                <tr>
+                    <td>Unit HP</td>
+                    <td>{{ trim(($servis->tipeHp?->merk?->platform?->nama ?? '') . ' ' . ($servis->tipeHp?->merk?->nama ?? '') . ' ' . ($servis->tipeHp?->nama ?? '')) ?: '-' }}</td>
+                </tr>
+                <tr>
+                    <td>Kategori</td>
+                    <td>{{ $servis->kategori->label() }}</td>
+                </tr>
+            </table>
+        </section>
 
-            <dt class="text-on-surface-variant">Unit HP</dt>
-            <dd class="text-right">{{ $servis->tipeHp?->merk?->platform?->nama }} {{ $servis->tipeHp?->merk?->nama }} {{ $servis->tipeHp?->nama }}</dd>
+        <section class="section">
+            <h3 class="section-title">Estimasi &amp; Akses Pelanggan</h3>
+            <table class="kv-table">
+                <tr>
+                    <td>Password Sementara</td>
+                    <td class="mono">
+                        @if ($temporaryPassword)
+                            {{ $temporaryPassword }}
+                        @else
+                            <span class="muted">Tidak ditampilkan ulang</span>
+                        @endif
+                    </td>
+                </tr>
+                <tr>
+                    <td>Est. Diagnosa</td>
+                    <td>{{ $servis->estimasi_diagnosa_at?->format('d M Y') ?? '-' }}</td>
+                </tr>
+                <tr>
+                    <td>Est. Perbaikan</td>
+                    <td>{{ $servis->estimasi_perbaikan_at?->format('d M Y') ?? '-' }}</td>
+                </tr>
+                <tr>
+                    <td>Estimasi Nominal</td>
+                    <td>{{ $servis->estimasi_nominal ?: '—' }}</td>
+                </tr>
+            </table>
+        </section>
 
-            <dt class="text-on-surface-variant">Kategori</dt>
-            <dd class="font-semibold text-right">{{ $servis->kategori->label() }}</dd>
+        <footer class="section footer-note">
+            <div>Dicetak pada {{ now()->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</div>
+            <div>Simpan struk ini sebagai bukti penerimaan unit servis.</div>
+        </footer>
+    </article>
 
-            <dt class="text-on-surface-variant">Email Pelanggan</dt>
-            <dd class="font-mono text-right">{{ $servis->pelanggan?->email }}</dd>
-
-            <dt class="text-on-surface-variant">Password Sementara</dt>
-            <dd class="font-mono font-semibold text-right">
-                @if ($temporaryPassword)
-                    {{ $temporaryPassword }}
-                @else
-                    <span class="font-sans text-xs font-normal text-on-surface-variant">Tidak ditampilkan ulang</span>
-                @endif
-            </dd>
-
-            <dt class="text-on-surface-variant">Est. Diagnosa</dt>
-            <dd class="text-right">{{ $servis->estimasi_diagnosa_at?->format('d M Y') }}</dd>
-
-            <dt class="text-on-surface-variant">Est. Perbaikan</dt>
-            <dd class="text-right">{{ $servis->estimasi_perbaikan_at?->format('d M Y') }}</dd>
-
-            <dt class="text-on-surface-variant">Estimasi Nominal</dt>
-            <dd class="font-semibold text-right">{{ $servis->estimasi_nominal ?: '—' }}</dd>
-        </dl>
-
+    <div class="max-w-[560px] mx-auto w-full flex flex-col gap-3 print:hidden">
         @if ($servis->foto_awal_path)
-            <div class="border-t border-outline-variant pt-3">
+            <div class="rounded-lg border border-outline-variant bg-white px-4 py-3">
                 <a href="{{ route('servis.foto-awal', $servis) }}" target="_blank" class="text-xs font-semibold text-primary hover:underline">
                     Lihat Foto Kondisi Awal (Privat)
                 </a>
@@ -74,7 +102,7 @@
                 data-confirm-message="Apakah Anda yakin ingin membuat password sementara baru untuk pelanggan ini?"
                 data-confirm-button="Ya, Reset Password"
                 data-confirm-variant="warning"
-                class="border-t border-outline-variant pt-3 flex items-center justify-between gap-3"
+                class="rounded-lg border border-outline-variant bg-white px-4 py-3 flex items-center justify-between gap-3"
             >
                 @csrf
                 <span class="text-xs text-on-surface-variant">Pelanggan lupa password sementara?</span>
@@ -83,5 +111,5 @@
                 </button>
             </form>
         @endif
-    </article>
+    </div>
 </x-admin-layout>

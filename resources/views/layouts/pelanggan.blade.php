@@ -16,7 +16,7 @@
     </head>
     <body class="font-sans bg-surface text-on-surface antialiased">
         <div class="min-h-screen flex flex-col">
-            <header class="sticky top-0 z-20 bg-white border-b border-outline-variant">
+            <header class="sticky top-0 z-20 bg-white border-b border-outline-variant print:hidden">
                 <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                     <a href="{{ route('pelanggan.dashboard') }}" class="flex items-center gap-2.5">
                         <span class="w-9 h-9 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0">
@@ -46,9 +46,9 @@
                 </div>
             </header>
 
-            <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 flex flex-col gap-6">
+            <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 flex flex-col gap-6 print:p-0 print:max-w-none">
                 @isset($header)
-                    <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
                         {{ $header }}
                     </div>
                 @endisset

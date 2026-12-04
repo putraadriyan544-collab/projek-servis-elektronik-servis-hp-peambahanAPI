@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\MetodePembayaran;
+use App\Enums\StatusPembayaran;
+use App\Enums\TahapServis;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SelesaikanServisRequest;
 use App\Http\Requests\Admin\StorePelunasanRequest;
@@ -36,6 +38,31 @@ class PenyerahanController extends Controller
             'servis' => $servis,
             'ringkasan' => $this->penyerahanServisService->hitungRingkasanTagihan($servis),
             'metodes' => MetodePembayaran::cases(),
+        ]);
+    }
+
+    public function strukSelesai(Servis $servis): View
+    {
+        Gate::authorize('kelolaAdmin', $servis);
+
+        abort_unless(
+            $servis->tahap === TahapServis::Selesai && $servis->status_pembayaran === StatusPembayaran::Lunas,
+            403,
+            'Struk hanya dapat dicetak untuk servis yang sudah Selesai dan Lunas.'
+        );
+
+        $servis->load([
+            'pelanggan',
+            'teknisi',
+            'tipeHp.merk.platform',
+            'parts' => fn ($q) => $q->where('status_persetujuan', 'disetujui'),
+            'pembayarans.dicatatOleh',
+        ]);
+
+        return view('admin.servis.struk-selesai', [
+            'servis' => $servis,
+            'ringkasan' => $this->penyerahanServisService->hitungRingkasanTagihan($servis),
+            'dicetakOleh' => auth()->user()?->name ?? 'Admin',
         ]);
     }
 

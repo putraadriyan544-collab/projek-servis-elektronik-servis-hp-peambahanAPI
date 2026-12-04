@@ -35,14 +35,14 @@
                 x-show="sidebarOpen"
                 x-transition.opacity
                 @click="sidebarOpen = false"
-                class="fixed inset-0 z-30 bg-on-surface/40 lg:hidden"
+                class="fixed inset-0 z-30 bg-on-surface/40 lg:hidden print:hidden"
                 style="display: none;"
             ></div>
 
             {{-- Sidebar 260px --}}
             <aside
                 :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-                class="fixed inset-y-0 left-0 z-40 w-[260px] bg-white border-r border-outline-variant flex flex-col justify-between transition-transform duration-200 lg:static lg:shrink-0"
+                class="fixed inset-y-0 left-0 z-40 w-[260px] bg-white border-r border-outline-variant flex flex-col justify-between transition-transform duration-200 lg:static lg:shrink-0 print:hidden"
             >
                 <div class="flex flex-col">
                     <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-3">
@@ -96,7 +96,7 @@
 
             {{-- Main Content --}}
             <div class="flex-1 flex flex-col min-w-0">
-                <header class="sticky top-0 z-20 bg-white border-b border-outline-variant px-4 lg:px-8 py-3 flex items-center justify-between gap-4">
+                <header class="sticky top-0 z-20 bg-white border-b border-outline-variant px-4 lg:px-8 py-3 flex items-center justify-between gap-4 print:hidden">
                     <div class="flex items-center gap-3">
                         <button type="button" @click="sidebarOpen = true" class="lg:hidden p-1.5 rounded-lg border border-outline-variant text-on-surface">
                             <span class="material-symbols-outlined text-xl" aria-hidden="true">menu</span>
@@ -112,7 +112,7 @@
                     @endisset
                 </header>
 
-                <main class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6">
+                <main class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6 print:p-0 print:max-w-none">
                     {{ $slot }}
                 </main>
             </div>

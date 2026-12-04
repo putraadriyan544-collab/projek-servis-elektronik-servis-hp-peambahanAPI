@@ -6,7 +6,15 @@
                 Penyerahan Unit — {{ $servis->kode_service }}
             </h1>
         </div>
-        <x-status-badge variant="secondary" icon="inventory_2" :label="$servis->tahap->label()" />
+        <div class="flex flex-wrap items-center gap-2">
+            @if ($servis->tahap === \App\Enums\TahapServis::Selesai && $servis->status_pembayaran === \App\Enums\StatusPembayaran::Lunas)
+                <a href="{{ route('admin.servis.struk-selesai', $servis) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:bg-primary-container">
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">print</span>
+                    <span>Cetak Struk Lunas</span>
+                </a>
+            @endif
+            <x-status-badge variant="secondary" icon="inventory_2" :label="$servis->tahap->label()" />
+        </div>
     </x-slot>
 
     @if (session('status'))

@@ -98,6 +98,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::post('/{servis}/kerusakan/{laporan}/stok-pengganti', StokPenggantiController::class)->name('kerusakan.stok-pengganti');
 
             Route::get('/{servis}/penyerahan', [AdminPenyerahanController::class, 'show'])->name('penyerahan');
+            Route::get('/{servis}/struk-selesai', [AdminPenyerahanController::class, 'strukSelesai'])->name('struk-selesai');
             Route::post('/{servis}/penyerahan/pelunasan', [AdminPenyerahanController::class, 'pelunasan'])->name('penyerahan.pelunasan');
             Route::post('/{servis}/penyerahan/selesai', [AdminPenyerahanController::class, 'selesai'])->name('penyerahan.selesai');
             Route::get('/{servis}/batal', [ServisBatalController::class, 'show'])->name('batal');
