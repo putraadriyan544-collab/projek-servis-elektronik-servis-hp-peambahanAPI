@@ -84,7 +84,14 @@
                                     <span class="material-symbols-outlined text-sm" aria-hidden="true">edit</span>
                                     <span>Edit</span>
                                 </button>
-                                <form method="POST" action="{{ route('admin.pengaturan-landing.faq.destroy', $faq) }}" onsubmit="return confirm('Hapus pertanyaan ini?');">
+                                <form
+                                    method="POST"
+                                    action="{{ route('admin.pengaturan-landing.faq.destroy', $faq) }}"
+                                    data-confirm-title="Hapus FAQ"
+                                    data-confirm-message="Apakah Anda yakin ingin menghapus pertanyaan FAQ ini?"
+                                    data-confirm-button="Ya, Hapus"
+                                    data-confirm-variant="danger"
+                                >
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-error/30 text-xs font-semibold text-error hover:bg-error-container">
@@ -137,7 +144,14 @@
                 <p class="text-xs text-on-surface-variant">Atur tautan Instagram, tautan WhatsApp, dan nomor telepon toko.</p>
             </div>
             @if ($hasKontak)
-                <form method="POST" action="{{ route('admin.pengaturan-landing.kontak.destroy') }}" onsubmit="return confirm('Hapus pengaturan kontak?');">
+                <form
+                    method="POST"
+                    action="{{ route('admin.pengaturan-landing.kontak.destroy') }}"
+                    data-confirm-title="Hapus Pengaturan Kontak"
+                    data-confirm-message="Apakah Anda yakin ingin menghapus pengaturan kontak?"
+                    data-confirm-button="Ya, Hapus"
+                    data-confirm-variant="danger"
+                >
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-error/30 text-xs font-semibold text-error hover:bg-error-container">
@@ -224,7 +238,14 @@
                 <p class="text-xs text-on-surface-variant">Masukkan alamat lengkap toko atau workshop service.</p>
             </div>
             @if (filled($landing?->alamat_workshop))
-                <form method="POST" action="{{ route('admin.pengaturan-landing.alamat.destroy') }}" onsubmit="return confirm('Hapus alamat workshop?');">
+                <form
+                    method="POST"
+                    action="{{ route('admin.pengaturan-landing.alamat.destroy') }}"
+                    data-confirm-title="Hapus Alamat Workshop"
+                    data-confirm-message="Apakah Anda yakin ingin menghapus alamat workshop?"
+                    data-confirm-button="Ya, Hapus"
+                    data-confirm-variant="danger"
+                >
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-error/30 text-xs font-semibold text-error hover:bg-error-container">
@@ -272,7 +293,14 @@
                 <p class="text-xs text-on-surface-variant">Atur rentang hari dan jam operasional workshop dalam WIB.</p>
             </div>
             @if ($hasOperasional)
-                <form method="POST" action="{{ route('admin.pengaturan-landing.operasional.destroy') }}" onsubmit="return confirm('Hapus waktu operasional?');">
+                <form
+                    method="POST"
+                    action="{{ route('admin.pengaturan-landing.operasional.destroy') }}"
+                    data-confirm-title="Hapus Waktu Operasional"
+                    data-confirm-message="Apakah Anda yakin ingin menghapus waktu operasional?"
+                    data-confirm-button="Ya, Hapus"
+                    data-confirm-variant="danger"
+                >
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-error/30 text-xs font-semibold text-error hover:bg-error-container">

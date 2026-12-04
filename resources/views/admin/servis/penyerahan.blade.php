@@ -77,7 +77,17 @@
             @if ($servis->status_pembayaran !== \App\Enums\StatusPembayaran::Lunas)
                 <article class="rounded-xl bg-white border border-outline-variant p-6 flex flex-col gap-4">
                     <h2 class="text-base font-semibold text-on-surface">Catat Pembayaran Pelunasan</h2>
-                    <form id="pelunasan-form" method="POST" action="{{ route('admin.servis.penyerahan.pelunasan', $servis) }}" novalidate class="flex flex-col gap-3">
+                    <form
+                        id="pelunasan-form"
+                        method="POST"
+                        action="{{ route('admin.servis.penyerahan.pelunasan', $servis) }}"
+                        novalidate
+                        data-confirm-title="Konfirmasi Pelunasan"
+                        data-confirm-message="Pastikan pembayaran pelunasan sudah diterima. Tandai servis ini sebagai Lunas?"
+                        data-confirm-button="Ya, Catat Pelunasan"
+                        data-confirm-variant="warning"
+                        class="flex flex-col gap-3"
+                    >
                         @csrf
                         <div>
                             <label for="nominal" class="block text-xs font-semibold text-on-surface">Nominal Pelunasan (Rp)</label>
@@ -114,7 +124,15 @@
                         Servis hanya dapat dipindahkan ke tahap <strong>Selesai</strong> setelah status pembayaran <strong>Lunas</strong>. Masa garansi dimulai dan data keuangan dikunci setelah selesai.
                     </p>
                 </div>
-                <form method="POST" action="{{ route('admin.servis.penyerahan.selesai', $servis) }}" class="flex justify-end">
+                <form
+                    method="POST"
+                    action="{{ route('admin.servis.penyerahan.selesai', $servis) }}"
+                    data-confirm-title="Konfirmasi Selesaikan Servis"
+                    data-confirm-message="Apakah Anda yakin unit sudah diserahkan? Data keuangan akan dibekukan dan masa garansi akan dimulai."
+                    data-confirm-button="Ya, Selesaikan"
+                    data-confirm-variant="primary"
+                    class="flex justify-end"
+                >
                     @csrf
                     <button
                         type="submit"

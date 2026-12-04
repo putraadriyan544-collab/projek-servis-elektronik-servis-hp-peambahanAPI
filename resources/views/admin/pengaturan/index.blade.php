@@ -23,7 +23,15 @@
         Perubahan persentase jasa, komisi, atau pembagian label kerugian hanya berlaku untuk servis baru.
     </div>
 
-    <form method="POST" action="{{ route('admin.pengaturan.update') }}" class="flex flex-col gap-6">
+    <form
+        method="POST"
+        action="{{ route('admin.pengaturan.update') }}"
+        data-confirm-title="Simpan Pengaturan Persentase"
+        data-confirm-message="Apakah Anda yakin ingin memperbarui pengaturan persentase jasa, komisi, dan pembagian kerugian?"
+        data-confirm-button="Ya, Simpan"
+        data-confirm-variant="warning"
+        class="flex flex-col gap-6"
+    >
         @csrf
         @method('PUT')
 

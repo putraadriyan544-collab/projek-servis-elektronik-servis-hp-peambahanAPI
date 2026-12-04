@@ -27,7 +27,14 @@
                 <p class="text-xs text-on-surface-variant">Hanya menyimpan 1 gambar QRIS aktif untuk ditampilkan kepada pelanggan saat penyerahan unit.</p>
             </div>
             @if ($qris?->qris_path)
-                <form method="POST" action="{{ route('admin.pengaturan-pembayaran.qris.destroy') }}" onsubmit="return confirm('Yakin ingin menghapus foto QRIS toko?');">
+                <form
+                    method="POST"
+                    action="{{ route('admin.pengaturan-pembayaran.qris.destroy') }}"
+                    data-confirm-title="Hapus QRIS Toko"
+                    data-confirm-message="Apakah Anda yakin ingin menghapus foto QRIS toko?"
+                    data-confirm-button="Ya, Hapus"
+                    data-confirm-variant="danger"
+                >
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-error/30 text-xs font-semibold text-error hover:bg-error-container">
@@ -176,7 +183,14 @@
                                     <span class="material-symbols-outlined text-sm" aria-hidden="true">edit</span>
                                     <span>Edit</span>
                                 </button>
-                                <form method="POST" action="{{ route('admin.pengaturan-pembayaran.rekening.destroy', $rekening) }}" onsubmit="return confirm('Hapus rekening {{ $rekening->nama_bank }} ({{ $rekening->nomor_rekening }})?');">
+                                <form
+                                    method="POST"
+                                    action="{{ route('admin.pengaturan-pembayaran.rekening.destroy', $rekening) }}"
+                                    data-confirm-title="Hapus Rekening Bank"
+                                    data-confirm-message="Apakah Anda yakin ingin menghapus rekening {{ $rekening->nama_bank }} ({{ $rekening->nomor_rekening }})?"
+                                    data-confirm-button="Ya, Hapus"
+                                    data-confirm-variant="danger"
+                                >
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-error/30 text-xs font-semibold text-error hover:bg-error-container">

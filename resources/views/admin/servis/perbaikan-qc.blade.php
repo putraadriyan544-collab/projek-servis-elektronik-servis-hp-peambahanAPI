@@ -124,7 +124,14 @@
 
                             <div>
                                 @if ($laporan->status_penggantian === \App\Enums\StatusStokPart::BelumDikeluarkan)
-                                    <form method="POST" action="{{ route('admin.servis.kerusakan.stok-pengganti', [$servis, $laporan]) }}">
+                                    <form
+                                        method="POST"
+                                        action="{{ route('admin.servis.kerusakan.stok-pengganti', [$servis, $laporan]) }}"
+                                        data-confirm-title="Konfirmasi Stok Pengganti"
+                                        data-confirm-message="Apakah Anda yakin ingin mengeluarkan stok pengganti untuk laporan kerusakan ini?"
+                                        data-confirm-button="Ya, Keluarkan Stok"
+                                        data-confirm-variant="warning"
+                                    >
                                         @csrf
                                         <button type="submit" class="px-3 py-1.5 rounded-lg bg-success text-on-success text-xs font-semibold">
                                             Keluarkan Stok Pengganti

@@ -55,7 +55,17 @@
                         <input type="hidden" name="keputusan" value="setuju">
                         <button type="submit" class="px-4 py-2 rounded-lg bg-success text-on-success text-sm font-semibold">Setuju</button>
                     </form>
-                    <form method="POST" action="{{ route('admin.servis.persetujuan.keputusan', $servis) }}" novalidate data-alasan-batal-form class="flex flex-col gap-1.5">
+                    <form
+                        method="POST"
+                        action="{{ route('admin.servis.persetujuan.keputusan', $servis) }}"
+                        novalidate
+                        data-alasan-batal-form
+                        data-confirm-title="Konfirmasi Tidak Setuju"
+                        data-confirm-message="Apakah Anda yakin tidak menyetujui dan membatalkan servis ini?"
+                        data-confirm-button="Ya, Batalkan"
+                        data-confirm-variant="danger"
+                        class="flex flex-col gap-1.5"
+                    >
                         @csrf
                         <input type="hidden" name="keputusan" value="tolak">
                         <div class="flex gap-2">
@@ -66,7 +76,17 @@
                     </form>
                 </div>
             @elseif ($servis->tahap === \App\Enums\TahapServis::Persetujuan)
-                <form method="POST" action="{{ route('admin.servis.persetujuan.keputusan', $servis) }}" novalidate data-alasan-batal-form class="flex flex-col gap-1.5 pt-2 border-t border-outline-variant">
+                <form
+                    method="POST"
+                    action="{{ route('admin.servis.persetujuan.keputusan', $servis) }}"
+                    novalidate
+                    data-alasan-batal-form
+                    data-confirm-title="Konfirmasi Pembatalan Servis"
+                    data-confirm-message="Apakah Anda yakin ingin membatalkan servis ini? Jika DP sudah dibayar, dana DP akan dicatat sebagai refund dan stok dikembalikan."
+                    data-confirm-button="Ya, Batalkan Servis"
+                    data-confirm-variant="danger"
+                    class="flex flex-col gap-1.5 pt-2 border-t border-outline-variant"
+                >
                     @csrf
                     <input type="hidden" name="keputusan" value="tolak">
                     <div class="flex flex-wrap items-center gap-2">
@@ -89,7 +109,14 @@
 
             @if ($servis->keputusan_admin === \App\Enums\StatusKeputusan::Setuju && $servis->keputusan_pelanggan === \App\Enums\StatusKeputusan::Menunggu)
                 <p class="text-xs text-on-surface-variant">Gunakan tombol Wakili Pelanggan hanya jika pelanggan tidak bisa menyetujui langsung di website.</p>
-                <form method="POST" action="{{ route('admin.servis.persetujuan.wakili', $servis) }}">
+                <form
+                    method="POST"
+                    action="{{ route('admin.servis.persetujuan.wakili', $servis) }}"
+                    data-confirm-title="Konfirmasi Wakili Pelanggan"
+                    data-confirm-message="Apakah Anda yakin ingin menyetujui servis ini atas nama pelanggan?"
+                    data-confirm-button="Ya, Wakili Pelanggan"
+                    data-confirm-variant="warning"
+                >
                     @csrf
                     <button type="submit" class="px-4 py-2 rounded-lg border border-outline-variant text-sm font-semibold text-primary hover:bg-surface-low">
                         Wakili Pelanggan (Setuju)
@@ -163,7 +190,15 @@
                 <div class="rounded-lg bg-warning-container text-on-warning-container p-3 text-xs">
                     <strong>Peringatan:</strong> Setelah DP dibayarkan, pelanggan tidak dapat membatalkan servis.
                 </div>
-                <form method="POST" action="{{ route('admin.servis.persetujuan.dp', $servis) }}" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                <form
+                    method="POST"
+                    action="{{ route('admin.servis.persetujuan.dp', $servis) }}"
+                    data-confirm-title="Konfirmasi Pembayaran DP"
+                    data-confirm-message="Pastikan pembayaran DP sudah diterima. Setelah DP dicatat, pelanggan tidak dapat membatalkan servis."
+                    data-confirm-button="Ya, Catat DP"
+                    data-confirm-variant="warning"
+                    class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
+                >
                     @csrf
                     <div>
                         <label class="block text-xs font-semibold text-on-surface">Nominal DP Wajib (Rp)</label>
@@ -184,7 +219,14 @@
             @endif
 
             <div class="flex justify-end pt-2 border-t border-outline-variant">
-                <form method="POST" action="{{ route('admin.servis.persetujuan.mulai-perbaikan', $servis) }}">
+                <form
+                    method="POST"
+                    action="{{ route('admin.servis.persetujuan.mulai-perbaikan', $servis) }}"
+                    data-confirm-title="Pindah ke Proses Perbaikan"
+                    data-confirm-message="Apakah Anda yakin ingin memindahkan servis ini ke Proses Perbaikan? Pengeluaran stok tahap persetujuan akan dikunci."
+                    data-confirm-button="Ya, Pindahkan"
+                    data-confirm-variant="primary"
+                >
                     @csrf
                     <button
                         type="submit"

@@ -176,7 +176,15 @@
                     Syarat kirim ke QC: semua laporan kerusakan pada servis ini sudah diberi label oleh Admin dan semua stok pengganti sudah dikeluarkan.
                 </p>
             </div>
-            <form method="POST" action="{{ route('teknisi.servis.perbaikan.kirim-qc', $servis) }}" class="flex justify-end shrink-0">
+            <form
+                method="POST"
+                action="{{ route('teknisi.servis.perbaikan.kirim-qc', $servis) }}"
+                data-confirm-title="Kirim ke Tahap QC"
+                data-confirm-message="Apakah Anda yakin perbaikan sudah selesai dan siap diperiksa pada tahap QC?"
+                data-confirm-button="Ya, Kirim ke QC"
+                data-confirm-variant="primary"
+                class="flex justify-end shrink-0"
+            >
                 @csrf
                 <button type="submit" class="px-5 py-2.5 rounded-lg bg-success text-on-success text-sm font-semibold">
                     Kirim ke Tahap QC

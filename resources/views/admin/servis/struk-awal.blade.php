@@ -67,7 +67,15 @@
                 Catat atau cetak password sementara ini sekarang. Password wajib diganti saat login pertama dan tidak akan ditampilkan lagi saat cetak ulang.
             </p>
         @else
-            <form method="POST" action="{{ route('admin.servis.reset-password-pelanggan', $servis) }}" class="border-t border-outline-variant pt-3 flex items-center justify-between gap-3">
+            <form
+                method="POST"
+                action="{{ route('admin.servis.reset-password-pelanggan', $servis) }}"
+                data-confirm-title="Konfirmasi Reset Password"
+                data-confirm-message="Apakah Anda yakin ingin membuat password sementara baru untuk pelanggan ini?"
+                data-confirm-button="Ya, Reset Password"
+                data-confirm-variant="warning"
+                class="border-t border-outline-variant pt-3 flex items-center justify-between gap-3"
+            >
                 @csrf
                 <span class="text-xs text-on-surface-variant">Pelanggan lupa password sementara?</span>
                 <button type="submit" class="px-3 py-1.5 rounded-lg border border-outline-variant text-xs font-semibold text-primary hover:bg-surface-low">

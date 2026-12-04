@@ -123,16 +123,30 @@
             @if ($servis->keputusan_pelanggan === \App\Enums\StatusKeputusan::Menunggu)
                 <div class="flex flex-wrap justify-end gap-3">
                     @if ($servis->status_pembayaran !== \App\Enums\StatusPembayaran::Dp)
-                        <form method="POST" action="{{ route('pelanggan.servis.persetujuan.store', $servis) }}">
+                        <form
+                            method="POST"
+                            action="{{ route('pelanggan.servis.persetujuan.store', $servis) }}"
+                            data-confirm-title="Batalkan Perbaikan"
+                            data-confirm-message="Apakah Anda yakin ingin menolak dan membatalkan perbaikan servis ini?"
+                            data-confirm-button="Ya, Batalkan"
+                            data-confirm-variant="danger"
+                        >
                             @csrf
                             <input type="hidden" name="keputusan" value="tolak">
                             <button type="submit" class="px-4 py-2 rounded-lg bg-error text-on-error text-sm font-semibold">Tolak</button>
                         </form>
                     @endif
-                    <form method="POST" action="{{ route('pelanggan.servis.persetujuan.store', $servis) }}">
+                    <form
+                        method="POST"
+                        action="{{ route('pelanggan.servis.persetujuan.store', $servis) }}"
+                        data-confirm-title="Setujui Perbaikan"
+                        data-confirm-message="Apakah Anda yakin menyetujui estimasi perbaikan dan rincian biaya ini?"
+                        data-confirm-button="Ya, Setuju"
+                        data-confirm-variant="primary"
+                    >
                         @csrf
                         <input type="hidden" name="keputusan" value="setuju">
-                        <button type="submit" class="px-5 py-2 rounded-lg bg-success text-on-success text-sm font-semibold">Setuju</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-lg bg-success text-on-success text-sm font-semibold">Setuju</button>
                     </form>
                 </div>
             @endif

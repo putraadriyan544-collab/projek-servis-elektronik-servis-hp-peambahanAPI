@@ -92,7 +92,15 @@
         @endif
 
         @if ($servis->dibatalkan_oleh === 'pelanggan' && $servis->ada_biaya_diagnosa && $servis->biaya_diagnosa > 0 && $servis->status_pembayaran === \App\Enums\StatusPembayaran::BelumDibayar)
-            <form method="POST" action="{{ route('admin.servis.batal.bayar-diagnosa', $servis) }}" class="border-t border-outline-variant pt-3 flex flex-wrap gap-2 items-center justify-end">
+            <form
+                method="POST"
+                action="{{ route('admin.servis.batal.bayar-diagnosa', $servis) }}"
+                data-confirm-title="Konfirmasi Pembayaran Biaya Diagnosa"
+                data-confirm-message="Pastikan biaya diagnosa sudah diterima. Catat sebagai Lunas?"
+                data-confirm-button="Ya, Catat Lunas"
+                data-confirm-variant="warning"
+                class="border-t border-outline-variant pt-3 flex flex-wrap gap-2 items-center justify-end"
+            >
                 @csrf
                 <select name="metode" required class="rounded-lg border border-outline-variant px-3 py-1.5 text-sm">
                     @foreach ($metodes as $metode)

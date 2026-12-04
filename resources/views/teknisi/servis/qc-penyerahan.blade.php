@@ -42,7 +42,17 @@
     @if ($servis->tahap === \App\Enums\TahapServis::Qc)
         <article class="rounded-xl bg-white border border-outline-variant p-6 flex flex-col gap-4">
             <h2 class="text-base font-semibold text-on-surface">Pemeriksaan Fungsi (QC)</h2>
-            <form id="qc-form" method="POST" action="{{ route('teknisi.servis.qc.store', $servis) }}" novalidate class="flex flex-col gap-4">
+            <form
+                id="qc-form"
+                method="POST"
+                action="{{ route('teknisi.servis.qc.store', $servis) }}"
+                novalidate
+                data-confirm-title="Simpan Hasil QC"
+                data-confirm-message="Apakah Anda yakin ingin menyimpan hasil pemeriksaan QC ini?"
+                data-confirm-button="Ya, Simpan"
+                data-confirm-variant="primary"
+                class="flex flex-col gap-4"
+            >
                 @csrf
                 <div class="flex flex-wrap gap-6 text-sm">
                     <label class="inline-flex items-center gap-2 font-semibold text-success">

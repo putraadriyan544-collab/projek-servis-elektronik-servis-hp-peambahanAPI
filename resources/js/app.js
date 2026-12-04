@@ -114,7 +114,7 @@ function initFormConfirmation() {
         const isLogoutForm = form.matches('form[data-confirm-logout], form[action$="/logout"]');
         const hasActionConfirm = form.matches('form[data-confirm-message]');
 
-        if ((!isLogoutForm && !hasActionConfirm) || form.dataset.actionConfirmed === 'true') {
+        if (event.defaultPrevented || (!isLogoutForm && !hasActionConfirm) || form.dataset.actionConfirmed === 'true') {
             return;
         }
 
