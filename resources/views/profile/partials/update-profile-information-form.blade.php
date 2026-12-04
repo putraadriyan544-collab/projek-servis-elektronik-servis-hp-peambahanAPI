@@ -5,7 +5,7 @@
         </h2>
 
         <p class="mt-1 text-xs text-on-surface-variant">
-            Perbarui nama lengkap dan alamat email akun Anda.
+            Perbarui nama lengkap akun Anda.
         </p>
     </header>
 
@@ -31,19 +31,11 @@
         </div>
 
         <div>
-            <label for="email" class="block text-xs font-semibold text-on-surface">Email</label>
-            <input
-                id="email"
-                name="email"
-                type="email"
-                value="{{ old('email', $user->email) }}"
-                required
-                autocomplete="username"
-                aria-describedby="error-profile-email"
-                class="mt-1 block w-full rounded-lg border border-outline-variant bg-white px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            >
-            <p id="error-profile-email" class="mt-1 text-xs text-error hidden" role="alert"></p>
-            <x-input-error class="mt-1.5" :messages="$errors->get('email')" />
+            <span class="block text-xs font-semibold text-on-surface">Email</span>
+            <p class="mt-1 rounded-lg border border-outline-variant bg-surface-low px-3 py-2 text-sm text-on-surface-variant">
+                {{ $user->email }}
+            </p>
+            <p class="mt-1 text-xs text-on-surface-variant">Alamat email akun tidak dapat diubah.</p>
         </div>
 
         <div class="flex items-center gap-3 pt-1">

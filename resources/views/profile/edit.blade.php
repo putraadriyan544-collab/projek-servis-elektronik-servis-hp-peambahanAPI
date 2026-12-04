@@ -66,8 +66,6 @@
             if (profileForm) {
                 const nameInput = document.getElementById('name');
                 const nameError = document.getElementById('error-profile-name');
-                const emailInput = document.getElementById('email');
-                const emailError = document.getElementById('error-profile-email');
 
                 function validateProfileName() {
                     if (!nameInput) return true;
@@ -90,21 +88,6 @@
                     return msg === '';
                 }
 
-                function validateProfileEmail() {
-                    if (!emailInput) return true;
-                    const val = emailInput.value;
-                    let msg = '';
-                    if (val.trim() === '') {
-                        msg = 'Email wajib diisi dan tidak boleh hanya spasi.';
-                    } else if (/\s/.test(val)) {
-                        msg = 'Email tidak boleh mengandung spasi.';
-                    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
-                        msg = 'Format email tidak valid.';
-                    }
-                    setFieldError(emailInput, emailError, msg);
-                    return msg === '';
-                }
-
                 if (nameInput) {
                     nameInput.addEventListener('blur', function () {
                         nameInput.dataset.touched = 'true';
@@ -119,25 +102,11 @@
                     });
                 }
 
-                if (emailInput) {
-                    emailInput.addEventListener('blur', function () {
-                        emailInput.dataset.touched = 'true';
-                        validateProfileEmail();
-                    });
-                    emailInput.addEventListener('input', function () {
-                        if (emailInput.dataset.touched === 'true') {
-                            validateProfileEmail();
-                        }
-                    });
-                }
-
                 profileForm.addEventListener('submit', function (event) {
                     if (nameInput) nameInput.dataset.touched = 'true';
-                    if (emailInput) emailInput.dataset.touched = 'true';
 
                     const ok1 = validateProfileName();
-                    const ok2 = validateProfileEmail();
-                    if (!ok1 || !ok2) {
+                    if (!ok1) {
                         event.preventDefault();
                         const firstInvalid = profileForm.querySelector('[aria-invalid="true"]');
                         if (firstInvalid && typeof firstInvalid.focus === 'function') {

@@ -22,15 +22,16 @@ class ProfileTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_profile_information_can_be_updated(): void
+    public function test_profile_information_can_be_updated_without_changing_email(): void
     {
         $user = User::factory()->create();
+        $originalEmail = $user->email;
 
         $response = $this
             ->actingAs($user)
             ->patch('/profile', [
                 'name' => 'Test User',
-                'email' => 'test@example.com',
+                'email' => 'changed@example.com',
             ]);
 
         $response
@@ -40,26 +41,35 @@ class ProfileTest extends TestCase
         $user->refresh();
 
         $this->assertSame('Test User', $user->name);
-        $this->assertSame('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
+        $this->assertSame($originalEmail, $user->email);
+        $this->assertNotNull($user->email_verified_at);
     }
 
-    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
+    public function test_email_edit_is_disabled_for_all_roles(): void
     {
-        $user = User::factory()->create();
+        foreach (['admin', 'teknisi', 'pelanggan'] as $roleName) {
+            Role::firstOrCreate(['name' => $roleName]);
+            $user = User::factory()->create();
+            $user->assignRole($roleName);
+            $originalEmail = $user->email;
 
-        $response = $this
-            ->actingAs($user)
-            ->patch('/profile', [
-                'name' => 'Test User',
-                'email' => $user->email,
-            ]);
+            $this->actingAs($user)
+                ->get('/profile')
+                ->assertOk()
+                ->assertSee($originalEmail)
+                ->assertDontSee('name="email"', false);
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
+            $this->actingAs($user)
+                ->patch('/profile', [
+                    'name' => 'Nama Baru',
+                    'email' => "baru-{$roleName}@example.com",
+                ])
+                ->assertSessionHasNoErrors()
+                ->assertRedirect('/profile');
 
-        $this->assertNotNull($user->refresh()->email_verified_at);
+            $this->assertSame('Nama Baru', $user->fresh()->name);
+            $this->assertSame($originalEmail, $user->fresh()->email);
+        }
     }
 
     public function test_account_deletion_is_disabled_for_all_roles(): void
