@@ -135,14 +135,14 @@
         </div>
 
         <header class="header">
-            <h1>Laporan Pendapatan Servis Selesai &amp; Dibekukan</h1>
+            <h1>Laporan Pendapatan &amp; Keuangan Servis Dibekukan</h1>
             <p>HidayahService</p>
         </header>
 
         <div class="meta">
             <div>
                 <strong>Periode:</strong> {{ $periodeTeks }}<br>
-                <strong>Jumlah Servis Selesai:</strong> {{ $totals['jumlah_servis'] }} pesanan
+                <strong>Jumlah Servis Dibekukan:</strong> {{ $totals['jumlah_servis'] }} pesanan ({{ $totals['jumlah_selesai'] }} Selesai, {{ $totals['jumlah_batal'] }} Batal)
             </div>
             <div>
                 <strong>Dicetak pada:</strong> {{ now()->locale('id')->translatedFormat('l, d F Y H:i') }} WIB<br>
@@ -155,6 +155,7 @@
                 <tr>
                     <th class="text-center">No</th>
                     <th>Kode Servis</th>
+                    <th>Status &amp; Keterangan</th>
                     <th>Teknisi</th>
                     <th>Hari</th>
                     <th>Tanggal</th>
@@ -178,6 +179,22 @@
                             <strong>{{ $servis->kode_service }}</strong>
                             <span class="subtext">
                                 {{ $servis->pelanggan?->name ?? '-' }} — {{ trim(($servis->tipeHp?->merk?->nama ?? '').' '.($servis->tipeHp?->nama ?? '')) ?: '-' }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong>{{ $servis->tahap->label() }}</strong>
+                            <span class="subtext">
+                                @if ($servis->tahap === \App\Enums\TahapServis::Selesai)
+                                    Pelunasan servis selesai
+                                @elseif ($servis->tahap === \App\Enums\TahapServis::Batal)
+                                    @if ($servis->dibatalkan_oleh === 'pelanggan' && (int) $servis->hasil_layanan > 0)
+                                        Batal oleh pelanggan (Biaya diagnosa lunas)
+                                    @else
+                                        Batal oleh {{ $servis->dibatalkan_oleh ?? '-' }} ({{ $servis->status_pembayaran->label() }})
+                                    @endif
+                                @else
+                                    {{ $servis->status_pembayaran->label() }}
+                                @endif
                             </span>
                         </td>
                         <td>{{ $servis->teknisi?->name ?? '-' }}</td>
@@ -214,13 +231,13 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="12" class="text-center">Tidak ada pesanan servis selesai dan dibekukan pada rentang waktu ini.</td>
+                        <td colspan="13" class="text-center">Tidak ada pesanan servis yang dibekukan pada rentang waktu ini.</td>
                     </tr>
                 @endforelse
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="8" class="text-right">TOTAL</td>
+                    <td colspan="9" class="text-right">TOTAL</td>
                     <td class="text-right">Rp {{ number_format($totals['keuntungan_layanan'], 0, ',', '.') }}</td>
                     <td class="text-right">Rp {{ number_format($totals['keuntungan_teknisi'], 0, ',', '.') }}</td>
                     <td class="text-right">Rp {{ number_format($totals['kerugian_teknisi'], 0, ',', '.') }}</td>
@@ -230,7 +247,7 @@
         </table>
 
         <p class="footer-note">
-            Catatan: Data di atas hanya mencakup pesanan servis berstatus Selesai yang keuangannya sudah dibekukan, diurutkan berdasarkan waktu pembekuan keuangan.
+            Catatan: Data di atas mencakup seluruh pesanan servis yang keuangannya sudah dibekukan (servis Selesai maupun Batal dengan biaya diagnosa lunas), diurutkan berdasarkan waktu pembekuan keuangan sehingga total Keuntungan Layanan sesuai dengan Hasil Layanan Bersih.
         </p>
     </div>
 </body>

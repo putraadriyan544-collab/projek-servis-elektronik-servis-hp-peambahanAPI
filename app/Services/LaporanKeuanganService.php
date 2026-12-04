@@ -148,7 +148,6 @@ class LaporanKeuanganService
                 'parts' => fn ($q) => $q->where('status_persetujuan', 'disetujui')->orderBy('id'),
                 'laporanKerusakans.sparepart',
             ])
-            ->where('tahap', TahapServis::Selesai)
             ->whereNotNull('keuangan_dibekukan_at')
             ->when($start, fn ($q) => $q->where('keuangan_dibekukan_at', '>=', $start))
             ->when($end, fn ($q) => $q->where('keuangan_dibekukan_at', '<=', $end))
@@ -157,6 +156,8 @@ class LaporanKeuanganService
 
         $totals = [
             'jumlah_servis' => $items->count(),
+            'jumlah_selesai' => $items->where('tahap', TahapServis::Selesai)->count(),
+            'jumlah_batal' => $items->where('tahap', TahapServis::Batal)->count(),
             'keuntungan_layanan' => (int) $items->sum('hasil_layanan'),
             'keuntungan_teknisi' => (int) $items->sum('komisi_teknisi_diterima'),
             'kerugian_teknisi' => (int) $items->sum('tanggungan_kerusakan_teknisi'),

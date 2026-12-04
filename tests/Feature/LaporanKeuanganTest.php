@@ -251,12 +251,16 @@ class LaporanKeuanganTest extends TestCase
             'keuangan_dibekukan_at' => '2026-11-20 10:00:00',
         ]);
 
-        // 3. Servis batal dibekukan -> TIDAK TAMPIL di laporan pendapatan selesai
+        // 3. Servis batal dibekukan (misal biaya diagnosa lunas) -> TAMPIL agar sesuai Hasil Layanan Bersih
         Servis::factory()->create([
             'kode_service' => 'SRV-CETAK-BATAL',
             'pelanggan_id' => $pelanggan->id,
             'teknisi_id' => $teknisi->id,
             'tahap' => TahapServis::Batal,
+            'dibatalkan_oleh' => 'pelanggan',
+            'ada_biaya_diagnosa' => true,
+            'biaya_diagnosa' => 20000,
+            'status_pembayaran' => StatusPembayaran::Lunas,
             'hasil_layanan' => 20000,
             'keuangan_dibekukan_at' => '2026-12-03 16:00:00',
         ]);
@@ -279,10 +283,12 @@ class LaporanKeuanganTest extends TestCase
             ->assertSee($waktu->translatedFormat('d F Y'))
             ->assertSee('14:30 WIB')
             ->assertSee('175.000')
+            ->assertSee('195.000')
             ->assertSee('90.000')
             ->assertSee('15.000')
             ->assertSee('25.000')
-            ->assertDontSee('SRV-CETAK-LUAR')
-            ->assertDontSee('SRV-CETAK-BATAL');
+            ->assertSee('SRV-CETAK-BATAL')
+            ->assertSee('Batal oleh pelanggan (Biaya diagnosa lunas)')
+            ->assertDontSee('SRV-CETAK-LUAR');
     }
 }
