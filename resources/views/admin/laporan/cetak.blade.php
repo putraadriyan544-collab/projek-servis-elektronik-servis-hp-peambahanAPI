@@ -159,6 +159,8 @@
                     <th>Hari</th>
                     <th>Tanggal</th>
                     <th>Jam</th>
+                    <th>Sparepart Perbaikan</th>
+                    <th>Sparepart Kerusakan</th>
                     <th class="text-right">Keuntungan Layanan</th>
                     <th class="text-right">Keuntungan Teknisi</th>
                     <th class="text-right">Kerugian Teknisi</th>
@@ -182,6 +184,29 @@
                         <td>{{ $waktu->translatedFormat('l') }}</td>
                         <td>{{ $waktu->translatedFormat('d F Y') }}</td>
                         <td>{{ $waktu->format('H:i') }} WIB</td>
+                        <td>
+                            @if ($servis->parts->isEmpty())
+                                -
+                            @else
+                                @foreach ($servis->parts as $part)
+                                    <div>{{ $part->nama_part_snapshot }} ({{ $part->jumlah }}x)</div>
+                                @endforeach
+                            @endif
+                        </td>
+                        <td>
+                            @if ($servis->laporanKerusakans->isEmpty())
+                                -
+                            @else
+                                @foreach ($servis->laporanKerusakans as $lap)
+                                    <div>
+                                        {{ $lap->sparepart?->nama ?? '-' }} ({{ $lap->jumlah }}x)
+                                        @if ($lap->label)
+                                            [{{ $lap->label->value }}]
+                                        @endif
+                                    </div>
+                                @endforeach
+                            @endif
+                        </td>
                         <td class="text-right">Rp {{ number_format((int) $servis->hasil_layanan, 0, ',', '.') }}</td>
                         <td class="text-right">Rp {{ number_format((int) $servis->komisi_teknisi_diterima, 0, ',', '.') }}</td>
                         <td class="text-right">Rp {{ number_format((int) $servis->tanggungan_kerusakan_teknisi, 0, ',', '.') }}</td>
@@ -189,13 +214,13 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="10" class="text-center">Tidak ada pesanan servis selesai dan dibekukan pada rentang waktu ini.</td>
+                        <td colspan="12" class="text-center">Tidak ada pesanan servis selesai dan dibekukan pada rentang waktu ini.</td>
                     </tr>
                 @endforelse
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="6" class="text-right">TOTAL</td>
+                    <td colspan="8" class="text-right">TOTAL</td>
                     <td class="text-right">Rp {{ number_format($totals['keuntungan_layanan'], 0, ',', '.') }}</td>
                     <td class="text-right">Rp {{ number_format($totals['keuntungan_teknisi'], 0, ',', '.') }}</td>
                     <td class="text-right">Rp {{ number_format($totals['kerugian_teknisi'], 0, ',', '.') }}</td>

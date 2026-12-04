@@ -213,6 +213,35 @@ class LaporanKeuanganTest extends TestCase
             'keuangan_dibekukan_at' => '2026-12-03 14:30:00',
         ]);
 
+        $partPerbaikan = Sparepart::factory()->create(['nama' => 'LCD OLED Cetak']);
+        $partRusak = Sparepart::factory()->create(['nama' => 'Fleksibel Cetak']);
+
+        ServisPart::factory()->create([
+            'servis_id' => $servisMasuk->id,
+            'sparepart_id' => $partPerbaikan->id,
+            'nama_part_snapshot' => 'LCD OLED Cetak',
+            'jumlah' => 1,
+            'status_persetujuan' => 'disetujui',
+            'status_stok' => StatusStokPart::SudahDikeluarkan,
+        ]);
+
+        LaporanKerusakan::query()->create([
+            'servis_id' => $servisMasuk->id,
+            'sparepart_id' => $partRusak->id,
+            'teknisi_id' => $teknisi->id,
+            'jumlah' => 1,
+            'harga_beli_snapshot' => 40000,
+            'total_kerugian_modal' => 40000,
+            'kronologi' => 'Sobek saat pasang',
+            'foto_path' => 'servis/kerusakan/cetak.jpg',
+            'label' => LabelKerusakan::KR,
+            'persen_teknisi_snapshot' => 20,
+            'persen_layanan_snapshot' => 80,
+            'nominal_teknisi' => 8000,
+            'nominal_layanan' => 32000,
+            'status_penggantian' => StatusStokPart::SudahDikeluarkan,
+        ]);
+
         // 2. Servis selesai & dibekukan di luar rentang waktu -> TIDAK TAMPIL
         Servis::factory()->selesai()->create([
             'kode_service' => 'SRV-CETAK-LUAR',
@@ -243,6 +272,9 @@ class LaporanKeuanganTest extends TestCase
             ->get(route('admin.laporan.cetak', ['dari' => '2026-12-01', 'sampai' => '2026-12-04']))
             ->assertOk()
             ->assertSee('SRV-CETAK-01')
+            ->assertSee('LCD OLED Cetak (1x)')
+            ->assertSee('Fleksibel Cetak (1x)')
+            ->assertSee('[KR]')
             ->assertSee($waktu->translatedFormat('l'))
             ->assertSee($waktu->translatedFormat('d F Y'))
             ->assertSee('14:30 WIB')

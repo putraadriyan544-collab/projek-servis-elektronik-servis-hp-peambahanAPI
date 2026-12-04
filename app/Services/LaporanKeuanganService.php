@@ -141,7 +141,13 @@ class LaporanKeuanganService
 
         /** @var Collection<int, Servis> $items */
         $items = Servis::query()
-            ->with(['pelanggan', 'teknisi', 'tipeHp.merk'])
+            ->with([
+                'pelanggan',
+                'teknisi',
+                'tipeHp.merk',
+                'parts' => fn ($q) => $q->where('status_persetujuan', 'disetujui')->orderBy('id'),
+                'laporanKerusakans.sparepart',
+            ])
             ->where('tahap', TahapServis::Selesai)
             ->whereNotNull('keuangan_dibekukan_at')
             ->when($start, fn ($q) => $q->where('keuangan_dibekukan_at', '>=', $start))
