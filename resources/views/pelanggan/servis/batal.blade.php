@@ -37,5 +37,18 @@
             <dt class="text-on-surface-variant">Status Pembayaran</dt>
             <dd class="text-right font-semibold">{{ $servis->status_pembayaran->label() }}</dd>
         </dl>
+
+        @if (
+            $servis->dibatalkan_oleh !== 'admin' &&
+            $servis->ada_biaya_diagnosa &&
+            $servis->biaya_diagnosa > 0 &&
+            $servis->status_pembayaran === \App\Enums\StatusPembayaran::BelumDibayar
+        )
+            <x-metode-pembayaran-toko
+                :qris="$qris"
+                :rekenings="$rekenings"
+                pesan="Di mohon untuk pelanggan segera membayar biaya diagnosa yang tertera dan konfirmasi pada admin apabila sudah membayar."
+            />
+        @endif
     </article>
 </x-pelanggan-layout>

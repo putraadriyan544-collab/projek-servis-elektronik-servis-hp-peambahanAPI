@@ -57,6 +57,8 @@ class ServisController extends Controller
 
         return view('pelanggan.servis.batal', [
             'servis' => $servis,
+            'qris' => PengaturanQris::query()->first(),
+            'rekenings' => RekeningBank::query()->orderBy('id')->get(),
         ]);
     }
 

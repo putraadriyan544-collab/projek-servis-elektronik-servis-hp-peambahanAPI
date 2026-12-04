@@ -6,6 +6,8 @@ use App\Enums\StatusKeputusan;
 use App\Enums\TahapServis;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pelanggan\KeputusanPelangganRequest;
+use App\Models\PengaturanQris;
+use App\Models\RekeningBank;
 use App\Models\Servis;
 use App\Services\PersetujuanServisService;
 use DomainException;
@@ -32,6 +34,8 @@ class PersetujuanController extends Controller
         return view('pelanggan.servis.persetujuan', [
             'servis' => $servis,
             'pengajuanAktif' => $servis->pengajuanPartTambahans->first(),
+            'qris' => PengaturanQris::query()->first(),
+            'rekenings' => RekeningBank::query()->orderBy('id')->get(),
         ]);
     }
 

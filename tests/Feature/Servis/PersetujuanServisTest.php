@@ -10,6 +10,8 @@ use App\Enums\StatusKeputusan;
 use App\Enums\StatusPembayaran;
 use App\Enums\StatusStokPart;
 use App\Enums\TahapServis;
+use App\Models\PengaturanQris;
+use App\Models\RekeningBank;
 use App\Models\Servis;
 use App\Models\ServisPart;
 use App\Models\Sparepart;
@@ -361,5 +363,87 @@ class PersetujuanServisTest extends TestCase
             ->post(route('admin.servis.persetujuan.stok.kembalikan', [$servis, $part]))
             ->assertSessionHasErrors('stok');
         $this->assertSame(3, $sparepart->fresh()->stok);
+    }
+
+    public function test_pelanggan_batal_dengan_biaya_diagnosa_menampilkan_qris_sampai_lunas(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $pelanggan = User::factory()->pelanggan()->create();
+
+        PengaturanQris::create([
+            'nama_pemilik' => 'Hidayah Service QRIS',
+            'qris_path' => 'qris/sample.png',
+        ]);
+        RekeningBank::create([
+            'nama_bank' => 'BCA',
+            'nomor_rekening' => '1234567890',
+            'nama_pemilik' => 'Hidayah Service',
+        ]);
+
+        $servis = Servis::factory()->persetujuan()->create([
+            'pelanggan_id' => $pelanggan->id,
+            'keputusan_admin' => StatusKeputusan::Setuju,
+            'ada_biaya_diagnosa' => true,
+            'biaya_diagnosa' => 50000,
+            'status_pembayaran' => StatusPembayaran::BelumDibayar,
+        ]);
+
+        $this->actingAs($pelanggan)
+            ->post(route('pelanggan.servis.persetujuan.store', $servis), ['keputusan' => 'tolak'])
+            ->assertRedirect(route('pelanggan.servis.batal', $servis));
+
+        // Saat belum dibayar -> QRIS dan Rekening tampil
+        $this->actingAs($pelanggan)
+            ->get(route('pelanggan.servis.batal', $servis))
+            ->assertOk()
+            ->assertSee('Scan QRIS Toko')
+            ->assertSee('Hidayah Service QRIS')
+            ->assertSee('Transfer Rekening Bank');
+
+        // Setelah admin mencatat pelunasan biaya diagnosa -> QRIS hilang
+        $this->actingAs($admin)
+            ->post(route('admin.servis.batal.bayar-diagnosa', $servis), ['metode' => MetodePembayaran::Qris->value]);
+
+        $this->actingAs($pelanggan)
+            ->get(route('pelanggan.servis.batal', $servis))
+            ->assertOk()
+            ->assertDontSee('Scan QRIS Toko');
+    }
+
+    public function test_pelanggan_persetujuan_wajib_dp_menampilkan_qris_sampai_status_dp(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $pelanggan = User::factory()->pelanggan()->create();
+
+        PengaturanQris::create([
+            'nama_pemilik' => 'Hidayah Service QRIS',
+            'qris_path' => 'qris/sample.png',
+        ]);
+
+        $servis = Servis::factory()->persetujuan()->create([
+            'pelanggan_id' => $pelanggan->id,
+            'keputusan_admin' => StatusKeputusan::Setuju,
+            'wajib_dp' => true,
+            'nominal_dp' => 150000,
+            'status_pembayaran' => StatusPembayaran::BelumDibayar,
+        ]);
+
+        // Sebelum DP dibayar -> QRIS tampil
+        $this->actingAs($pelanggan)
+            ->get(route('pelanggan.servis.persetujuan', $servis))
+            ->assertOk()
+            ->assertSee('Scan QRIS Toko')
+            ->assertSee('Hidayah Service QRIS');
+
+        // Setelah Admin mencatat pembayaran DP (status cukup sampai Dp) -> QRIS tidak tampil lagi
+        $this->actingAs($admin)
+            ->post(route('admin.servis.persetujuan.dp', $servis), ['metode' => MetodePembayaran::Qris->value]);
+
+        $this->assertSame(StatusPembayaran::Dp, $servis->fresh()->status_pembayaran);
+
+        $this->actingAs($pelanggan)
+            ->get(route('pelanggan.servis.persetujuan', $servis))
+            ->assertOk()
+            ->assertDontSee('Scan QRIS Toko');
     }
 }

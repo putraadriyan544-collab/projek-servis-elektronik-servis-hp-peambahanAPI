@@ -108,8 +108,16 @@
         @else
             @if ($servis->wajib_dp)
                 <div class="rounded-lg bg-warning-container text-on-warning-container p-3 text-xs">
-                    <strong>Perhatian:</strong> Setelah Anda membayar DP sebesar Rp {{ number_format($servis->nominal_dp, 0, ',', '.') }}, Anda tidak dapat membatalkan servis ini. Pembayaran DP dilakukan langsung di toko dan dicatat oleh Admin.
+                    <strong>Perhatian:</strong> Setelah Anda membayar DP sebesar Rp {{ number_format($servis->nominal_dp, 0, ',', '.') }}, Anda tidak dapat membatalkan servis ini. Pembayaran DP dapat dilakukan di toko atau melalui metode pembayaran di bawah dan dicatat oleh Admin.
                 </div>
+
+                @if ($servis->nominal_dp > 0 && $servis->status_pembayaran === \App\Enums\StatusPembayaran::BelumDibayar)
+                    <x-metode-pembayaran-toko
+                        :qris="$qris"
+                        :rekenings="$rekenings"
+                        pesan="Di mohon untuk pelanggan segera membayar DP yang tertera dan konfirmasi pada admin apabila sudah membayar."
+                    />
+                @endif
             @endif
 
             @if ($servis->keputusan_pelanggan === \App\Enums\StatusKeputusan::Menunggu)
