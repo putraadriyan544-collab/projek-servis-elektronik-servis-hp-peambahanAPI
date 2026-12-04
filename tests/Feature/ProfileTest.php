@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -61,39 +62,26 @@ class ProfileTest extends TestCase
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
-    public function test_user_can_delete_their_account(): void
+    public function test_account_deletion_is_disabled_for_all_roles(): void
     {
-        $user = User::factory()->create();
+        foreach (['admin', 'teknisi', 'pelanggan'] as $roleName) {
+            Role::firstOrCreate(['name' => $roleName]);
+            $user = User::factory()->create();
+            $user->assignRole($roleName);
 
-        $response = $this
-            ->actingAs($user)
-            ->delete('/profile', [
-                'password' => 'password',
-            ]);
+            $this->actingAs($user)
+                ->get('/profile')
+                ->assertOk()
+                ->assertDontSee('delete-user-form')
+                ->assertDontSee('Hapus Akun');
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/');
+            $this->actingAs($user)
+                ->delete('/profile', [
+                    'password' => 'password',
+                ])
+                ->assertStatus(405);
 
-        $this->assertGuest();
-        $this->assertNull($user->fresh());
-    }
-
-    public function test_correct_password_must_be_provided_to_delete_account(): void
-    {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->from('/profile')
-            ->delete('/profile', [
-                'password' => 'wrong-password',
-            ]);
-
-        $response
-            ->assertSessionHasErrorsIn('userDeletion', 'password')
-            ->assertRedirect('/profile');
-
-        $this->assertNotNull($user->fresh());
+            $this->assertNotNull($user->fresh());
+        }
     }
 }

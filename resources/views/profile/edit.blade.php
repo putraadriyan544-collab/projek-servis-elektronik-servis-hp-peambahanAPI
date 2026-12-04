@@ -34,12 +34,6 @@
                 @include('profile.partials.update-password-form')
             </div>
         </article>
-
-        <article class="rounded-xl bg-white border border-error/30 p-6">
-            <div class="max-w-xl">
-                @include('profile.partials.delete-user-form')
-            </div>
-        </article>
     </div>
 
     <script>
@@ -231,47 +225,6 @@
                         const firstInvalid = passwordForm.querySelector('[aria-invalid="true"]');
                         if (firstInvalid && typeof firstInvalid.focus === 'function') {
                             firstInvalid.focus();
-                        }
-                    }
-                });
-            }
-
-            // 3. Validasi Hapus Akun (sebelum modal konfirmasi permanen)
-            const deleteForm = document.getElementById('delete-user-form');
-            if (deleteForm) {
-                const deletePasswordInput = document.getElementById('delete_account_password');
-                const deletePasswordError = document.getElementById('error-delete-password');
-
-                function validateDeletePassword() {
-                    if (!deletePasswordInput) return true;
-                    const msg = deletePasswordInput.value.trim() === ''
-                        ? 'Password wajib diisi dan tidak boleh hanya spasi.'
-                        : '';
-                    setFieldError(deletePasswordInput, deletePasswordError, msg);
-                    return msg === '';
-                }
-
-                if (deletePasswordInput) {
-                    deletePasswordInput.addEventListener('blur', function () {
-                        deletePasswordInput.dataset.touched = 'true';
-                        validateDeletePassword();
-                    });
-                    deletePasswordInput.addEventListener('input', function () {
-                        if (deletePasswordInput.dataset.touched === 'true') {
-                            validateDeletePassword();
-                        }
-                    });
-                }
-
-                deleteForm.addEventListener('submit', function (event) {
-                    if (deletePasswordInput) {
-                        deletePasswordInput.dataset.touched = 'true';
-                    }
-                    if (!validateDeletePassword()) {
-                        event.preventDefault();
-                        event.stopImmediatePropagation();
-                        if (deletePasswordInput) {
-                            deletePasswordInput.focus();
                         }
                     }
                 });

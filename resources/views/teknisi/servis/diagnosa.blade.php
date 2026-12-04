@@ -55,6 +55,10 @@
         action="{{ route('teknisi.servis.diagnosa.store', $servis) }}"
         enctype="multipart/form-data"
         novalidate
+        data-confirm-title="Konfirmasi Hasil Diagnosa"
+        data-confirm-message="Apakah Anda yakin hasil diagnosa, daftar sparepart, dan estimasi sudah benar? Data akan dikirim ke tahap berikutnya."
+        data-confirm-button="Ya, Simpan Diagnosa"
+        data-confirm-variant="primary"
         class="rounded-xl bg-white border border-outline-variant p-6 flex flex-col gap-5"
         x-data="{
             rows: [{ sparepart_id: '', jumlah: 1 }],
@@ -392,6 +396,7 @@
 
                 if (!partsOk || !deskripsiOk || !fotosOk || !garansiOk || !dpOk || !biayaOk) {
                     event.preventDefault();
+                    event.stopPropagation();
                     const firstInvalid = form.querySelector('[aria-invalid="true"], .border-error');
                     if (firstInvalid && typeof firstInvalid.focus === 'function') {
                         firstInvalid.focus();
