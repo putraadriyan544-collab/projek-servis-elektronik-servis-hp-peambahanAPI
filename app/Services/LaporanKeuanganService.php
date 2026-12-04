@@ -130,4 +130,36 @@ class LaporanKeuanganService
             'kerusakan' => $kerusakan,
         ];
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function laporanPendapatanCetak(?string $dari = null, ?string $sampai = null): array
+    {
+        $start = $dari ? Carbon::parse($dari)->startOfDay() : null;
+        $end = $sampai ? Carbon::parse($sampai)->endOfDay() : null;
+
+        /** @var Collection<int, Servis> $items */
+        $items = Servis::query()
+            ->with(['pelanggan', 'teknisi', 'tipeHp.merk'])
+            ->where('tahap', TahapServis::Selesai)
+            ->whereNotNull('keuangan_dibekukan_at')
+            ->when($start, fn ($q) => $q->where('keuangan_dibekukan_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('keuangan_dibekukan_at', '<=', $end))
+            ->orderBy('keuangan_dibekukan_at')
+            ->get();
+
+        $totals = [
+            'jumlah_servis' => $items->count(),
+            'keuntungan_layanan' => (int) $items->sum('hasil_layanan'),
+            'keuntungan_teknisi' => (int) $items->sum('komisi_teknisi_diterima'),
+            'kerugian_teknisi' => (int) $items->sum('tanggungan_kerusakan_teknisi'),
+            'kerugian_layanan' => (int) $items->sum('tanggungan_kerusakan_layanan'),
+        ];
+
+        return [
+            'items' => $items,
+            'totals' => $totals,
+        ];
+    }
 }

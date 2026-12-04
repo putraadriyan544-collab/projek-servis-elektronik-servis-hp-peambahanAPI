@@ -194,4 +194,63 @@ class LaporanKeuanganTest extends TestCase
         $this->assertSame(10000, $servisBatal->hasil_layanan);
         $this->assertNotNull($servisBatal->keuangan_dibekukan_at);
     }
+
+    public function test_admin_dapat_cetak_laporan_pendapatan_servis_selesai_dibekukan_sesuai_rentang_waktu(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $teknisi = User::factory()->teknisi()->create(['name' => 'Teknisi Cetak']);
+        $pelanggan = User::factory()->pelanggan()->create(['name' => 'Pelanggan Cetak']);
+
+        // 1. Servis selesai & dibekukan dalam rentang waktu -> HARUS TAMPIL
+        $servisMasuk = Servis::factory()->selesai()->create([
+            'kode_service' => 'SRV-CETAK-01',
+            'pelanggan_id' => $pelanggan->id,
+            'teknisi_id' => $teknisi->id,
+            'hasil_layanan' => 175000,
+            'komisi_teknisi_diterima' => 90000,
+            'tanggungan_kerusakan_teknisi' => 15000,
+            'tanggungan_kerusakan_layanan' => 25000,
+            'keuangan_dibekukan_at' => '2026-12-03 14:30:00',
+        ]);
+
+        // 2. Servis selesai & dibekukan di luar rentang waktu -> TIDAK TAMPIL
+        Servis::factory()->selesai()->create([
+            'kode_service' => 'SRV-CETAK-LUAR',
+            'pelanggan_id' => $pelanggan->id,
+            'teknisi_id' => $teknisi->id,
+            'hasil_layanan' => 500000,
+            'keuangan_dibekukan_at' => '2026-11-20 10:00:00',
+        ]);
+
+        // 3. Servis batal dibekukan -> TIDAK TAMPIL di laporan pendapatan selesai
+        Servis::factory()->create([
+            'kode_service' => 'SRV-CETAK-BATAL',
+            'pelanggan_id' => $pelanggan->id,
+            'teknisi_id' => $teknisi->id,
+            'tahap' => TahapServis::Batal,
+            'hasil_layanan' => 20000,
+            'keuangan_dibekukan_at' => '2026-12-03 16:00:00',
+        ]);
+
+        // Non-admin ditolak
+        $this->actingAs($teknisi)
+            ->get(route('admin.laporan.cetak'))
+            ->assertForbidden();
+
+        // Admin cetak dengan rentang tanggal
+        $waktu = $servisMasuk->keuangan_dibekukan_at->copy()->locale('id');
+        $this->actingAs($admin)
+            ->get(route('admin.laporan.cetak', ['dari' => '2026-12-01', 'sampai' => '2026-12-04']))
+            ->assertOk()
+            ->assertSee('SRV-CETAK-01')
+            ->assertSee($waktu->translatedFormat('l'))
+            ->assertSee($waktu->translatedFormat('d F Y'))
+            ->assertSee('14:30 WIB')
+            ->assertSee('175.000')
+            ->assertSee('90.000')
+            ->assertSee('15.000')
+            ->assertSee('25.000')
+            ->assertDontSee('SRV-CETAK-LUAR')
+            ->assertDontSee('SRV-CETAK-BATAL');
+    }
 }

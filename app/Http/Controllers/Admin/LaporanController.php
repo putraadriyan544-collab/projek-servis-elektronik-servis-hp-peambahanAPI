@@ -24,4 +24,22 @@ class LaporanController extends Controller
             'sampai' => $sampai,
         ]);
     }
+
+    public function cetak(Request $request): View
+    {
+        $validated = $request->validate([
+            'dari' => ['nullable', 'date'],
+            'sampai' => ['nullable', 'date'],
+        ]);
+
+        $dari = $validated['dari'] ?? null;
+        $sampai = $validated['sampai'] ?? null;
+
+        return view('admin.laporan.cetak', [
+            ...$this->laporanKeuanganService->laporanPendapatanCetak($dari, $sampai),
+            'dari' => $dari,
+            'sampai' => $sampai,
+            'dicetakOleh' => $request->user(),
+        ]);
+    }
 }

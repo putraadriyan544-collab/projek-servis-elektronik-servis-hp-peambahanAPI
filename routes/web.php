@@ -118,6 +118,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/stok-sparepart/{sparepart}/mutasi', [StokMutasiController::class, 'store'])->name('stok-sparepart.mutasi.store');
 
         Route::get('/laporan', [AdminLaporanController::class, 'index'])->name('laporan.index');
+        Route::get('/laporan/cetak', [AdminLaporanController::class, 'cetak'])->name('laporan.cetak');
         Route::get('/pengaturan-persentase', [PengaturanPersentaseController::class, 'index'])->name('pengaturan.index');
         Route::put('/pengaturan-persentase', [PengaturanPersentaseController::class, 'update'])->name('pengaturan.update');
 

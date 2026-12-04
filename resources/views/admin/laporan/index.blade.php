@@ -16,6 +16,15 @@
         @if ($dari || $sampai)
             <a href="{{ route('admin.laporan.index') }}" class="px-3 py-2 text-xs font-semibold text-on-surface-variant hover:underline">Reset</a>
         @endif
+        <a
+            href="{{ route('admin.laporan.cetak', array_filter(['dari' => $dari, 'sampai' => $sampai])) }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ml-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-outline-variant bg-white text-xs font-semibold text-on-surface hover:bg-surface-low"
+        >
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">print</span>
+            <span>Cetak Laporan Pendapatan</span>
+        </a>
     </form>
 
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
