@@ -88,6 +88,10 @@ class PerbaikanServisService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($lockedLaporan->status_penggantian !== StatusStokPart::BelumDikeluarkan) {
+                throw new DomainException('Label kerusakan tidak dapat diubah setelah stok pengganti dikeluarkan.');
+            }
+
             [$persenTeknisi, $persenLayanan] = match ($label) {
                 LabelKerusakan::KR => [$lockedServis->kr_teknisi_snapshot, $lockedServis->kr_layanan_snapshot],
                 LabelKerusakan::KB => [$lockedServis->kb_teknisi_snapshot, $lockedServis->kb_layanan_snapshot],
@@ -112,14 +116,14 @@ class PerbaikanServisService
         });
     }
 
-    public function keluarkanStokPengganti(Servis $servis, LaporanKerusakan $laporan, User $admin): LaporanKerusakan
+    public function hapusLabel(Servis $servis, LaporanKerusakan $laporan): LaporanKerusakan
     {
-        return DB::transaction(function () use ($servis, $laporan, $admin): LaporanKerusakan {
+        return DB::transaction(function () use ($servis, $laporan): LaporanKerusakan {
             /** @var Servis $lockedServis */
             $lockedServis = Servis::query()->whereKey($servis->id)->lockForUpdate()->firstOrFail();
 
-            if ($lockedServis->tahap !== TahapServis::Perbaikan) {
-                throw new DomainException('Stok pengganti kerusakan hanya dapat dikeluarkan saat tahap Proses Perbaikan.');
+            if (in_array($lockedServis->tahap, [TahapServis::Selesai, TahapServis::Batal], true)) {
+                throw new DomainException('Label kerusakan sudah dikunci setelah servis Selesai atau Batal.');
             }
 
             /** @var LaporanKerusakan $lockedLaporan */
@@ -130,36 +134,90 @@ class PerbaikanServisService
                 ->firstOrFail();
 
             if ($lockedLaporan->status_penggantian !== StatusStokPart::BelumDikeluarkan) {
-                throw new DomainException('Stok pengganti untuk laporan ini sudah dikeluarkan.');
+                throw new DomainException('Label kerusakan tidak dapat dihapus setelah stok pengganti dikeluarkan.');
             }
 
-            /** @var Sparepart $sparepart */
-            $sparepart = Sparepart::query()->whereKey($lockedLaporan->sparepart_id)->lockForUpdate()->firstOrFail();
-
-            if ($sparepart->stok < $lockedLaporan->jumlah) {
-                throw new DomainException("Stok pengganti {$sparepart->nama} tidak mencukupi (tersedia {$sparepart->stok}, butuh {$lockedLaporan->jumlah}).");
-            }
-
-            $stokSebelum = $sparepart->stok;
-            $stokSesudah = $stokSebelum - $lockedLaporan->jumlah;
-
-            $sparepart->update(['stok' => $stokSesudah]);
-            $lockedLaporan->update(['status_penggantian' => StatusStokPart::SudahDikeluarkan]);
-
-            MutasiStok::create([
-                'sparepart_id' => $sparepart->id,
-                'servis_id' => $lockedServis->id,
-                'jenis' => JenisMutasiStok::Keluar,
-                'jumlah' => -$lockedLaporan->jumlah,
-                'stok_sebelum' => $stokSebelum,
-                'stok_sesudah' => $stokSesudah,
-                'user_id' => $admin->id,
-                'catatan' => "Stok pengganti kerusakan {$lockedServis->kode_service}",
-                'created_at' => now(),
+            $lockedLaporan->update([
+                'label' => null,
+                'persen_teknisi_snapshot' => null,
+                'persen_layanan_snapshot' => null,
+                'nominal_teknisi' => 0,
+                'nominal_layanan' => 0,
+                'dilabeli_oleh_id' => null,
+                'dilabeli_at' => null,
             ]);
 
             return $lockedLaporan->fresh();
         });
+    }
+
+    public function toggleStokPengganti(Servis $servis, LaporanKerusakan $laporan, User $admin): LaporanKerusakan
+    {
+        return DB::transaction(function () use ($servis, $laporan, $admin): LaporanKerusakan {
+            /** @var Servis $lockedServis */
+            $lockedServis = Servis::query()->whereKey($servis->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedServis->tahap !== TahapServis::Perbaikan) {
+                throw new DomainException('Status stok pengganti kerusakan hanya dapat diubah saat tahap Proses Perbaikan.');
+            }
+
+            /** @var LaporanKerusakan $lockedLaporan */
+            $lockedLaporan = LaporanKerusakan::query()
+                ->whereKey($laporan->id)
+                ->where('servis_id', $lockedServis->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            /** @var Sparepart $sparepart */
+            $sparepart = Sparepart::query()->whereKey($lockedLaporan->sparepart_id)->lockForUpdate()->firstOrFail();
+
+            $stokSebelum = $sparepart->stok;
+
+            if ($lockedLaporan->status_penggantian === StatusStokPart::BelumDikeluarkan) {
+                if ($stokSebelum < $lockedLaporan->jumlah) {
+                    throw new DomainException("Stok pengganti {$sparepart->nama} tidak mencukupi (tersedia {$stokSebelum}, butuh {$lockedLaporan->jumlah}).");
+                }
+
+                $stokSesudah = $stokSebelum - $lockedLaporan->jumlah;
+                $sparepart->update(['stok' => $stokSesudah]);
+                $lockedLaporan->update(['status_penggantian' => StatusStokPart::SudahDikeluarkan]);
+
+                MutasiStok::create([
+                    'sparepart_id' => $sparepart->id,
+                    'servis_id' => $lockedServis->id,
+                    'jenis' => JenisMutasiStok::Keluar,
+                    'jumlah' => -$lockedLaporan->jumlah,
+                    'stok_sebelum' => $stokSebelum,
+                    'stok_sesudah' => $stokSesudah,
+                    'user_id' => $admin->id,
+                    'catatan' => "Stok pengganti kerusakan {$lockedServis->kode_service}",
+                    'created_at' => now(),
+                ]);
+            } else {
+                $stokSesudah = $stokSebelum + $lockedLaporan->jumlah;
+                $sparepart->update(['stok' => $stokSesudah]);
+                $lockedLaporan->update(['status_penggantian' => StatusStokPart::BelumDikeluarkan]);
+
+                MutasiStok::create([
+                    'sparepart_id' => $sparepart->id,
+                    'servis_id' => $lockedServis->id,
+                    'jenis' => JenisMutasiStok::Masuk,
+                    'jumlah' => $lockedLaporan->jumlah,
+                    'stok_sebelum' => $stokSebelum,
+                    'stok_sesudah' => $stokSesudah,
+                    'user_id' => $admin->id,
+                    'catatan' => "Pengembalian stok pengganti kerusakan {$lockedServis->kode_service}",
+                    'created_at' => now(),
+                ]);
+            }
+
+            return $lockedLaporan->fresh();
+        });
+    }
+
+    public function keluarkanStokPengganti(Servis $servis, LaporanKerusakan $laporan, User $admin): LaporanKerusakan
+    {
+        return $this->toggleStokPengganti($servis, $laporan, $admin);
     }
 
     public function kirimKeQc(Servis $servis, User $teknisi): Servis

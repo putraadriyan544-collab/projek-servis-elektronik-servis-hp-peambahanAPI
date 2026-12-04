@@ -106,39 +106,83 @@
                         </div>
 
                         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant pt-3">
-                            @if (! in_array($servis->tahap, [\App\Enums\TahapServis::Selesai, \App\Enums\TahapServis::Batal], true))
-                                <form method="POST" action="{{ route('admin.servis.kerusakan.label', [$servis, $laporan]) }}" class="flex items-center gap-2">
-                                    @csrf
-                                    <select name="label" required class="rounded-lg border border-outline-variant bg-white px-2.5 py-1.5 text-xs">
-                                        @foreach (\App\Enums\LabelKerusakan::cases() as $labelCase)
-                                            <option value="{{ $labelCase->value }}" @selected($laporan->label === $labelCase)>
-                                                {{ $labelCase->value }} — {{ $labelCase->label() }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold">
-                                        Simpan Label
-                                    </button>
-                                </form>
-                            @endif
+                            <div class="flex flex-wrap items-center gap-2">
+                                @if (! in_array($servis->tahap, [\App\Enums\TahapServis::Selesai, \App\Enums\TahapServis::Batal], true))
+                                    @if ($laporan->status_penggantian === \App\Enums\StatusStokPart::BelumDikeluarkan)
+                                        <form method="POST" action="{{ route('admin.servis.kerusakan.label', [$servis, $laporan]) }}" class="flex items-center gap-2">
+                                            @csrf
+                                            <select name="label" required class="rounded-lg border border-outline-variant bg-white px-2.5 py-1.5 text-xs">
+                                                @foreach (\App\Enums\LabelKerusakan::cases() as $labelCase)
+                                                    <option value="{{ $labelCase->value }}" @selected($laporan->label === $labelCase)>
+                                                        {{ $labelCase->value }} — {{ $labelCase->label() }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold">
+                                                {{ $laporan->label ? 'Ganti Label' : 'Simpan Label' }}
+                                            </button>
+                                        </form>
 
-                            <div>
-                                @if ($laporan->status_penggantian === \App\Enums\StatusStokPart::BelumDikeluarkan)
-                                    <form
-                                        method="POST"
-                                        action="{{ route('admin.servis.kerusakan.stok-pengganti', [$servis, $laporan]) }}"
-                                        data-confirm-title="Konfirmasi Stok Pengganti"
-                                        data-confirm-message="Apakah Anda yakin ingin mengeluarkan stok pengganti untuk laporan kerusakan ini?"
-                                        data-confirm-button="Ya, Keluarkan Stok"
-                                        data-confirm-variant="warning"
-                                    >
-                                        @csrf
-                                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-success text-on-success text-xs font-semibold">
-                                            Keluarkan Stok Pengganti
-                                        </button>
-                                    </form>
+                                        @if ($laporan->label)
+                                            <form
+                                                method="POST"
+                                                action="{{ route('admin.servis.kerusakan.label.destroy', [$servis, $laporan]) }}"
+                                                data-confirm-title="Konfirmasi Hapus Label"
+                                                data-confirm-message="Apakah Anda yakin ingin menghapus label kerusakan ini?"
+                                                data-confirm-button="Ya, Hapus Label"
+                                                data-confirm-variant="danger"
+                                            >
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="px-3 py-1.5 rounded-lg border border-error/30 text-xs font-semibold text-error hover:bg-error-container">
+                                                    Hapus Label
+                                                </button>
+                                            </form>
+                                        @endif
+                                    @else
+                                        <span class="text-xs text-on-surface-variant">
+                                            Label terkunci karena stok pengganti sudah dikeluarkan.
+                                        </span>
+                                    @endif
+                                @endif
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                @if ($servis->tahap === \App\Enums\TahapServis::Perbaikan)
+                                    @if ($laporan->status_penggantian === \App\Enums\StatusStokPart::BelumDikeluarkan)
+                                        <form
+                                            method="POST"
+                                            action="{{ route('admin.servis.kerusakan.stok-pengganti', [$servis, $laporan]) }}"
+                                            data-confirm-title="Konfirmasi Stok Pengganti"
+                                            data-confirm-message="Apakah Anda yakin ingin mengeluarkan stok pengganti untuk laporan kerusakan ini?"
+                                            data-confirm-button="Ya, Keluarkan Stok"
+                                            data-confirm-variant="warning"
+                                        >
+                                            @csrf
+                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-success text-on-success text-xs font-semibold">
+                                                Keluarkan Stok Pengganti
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="text-xs font-semibold text-success">Stok Sudah Dikeluarkan</span>
+                                        <form
+                                            method="POST"
+                                            action="{{ route('admin.servis.kerusakan.stok-pengganti', [$servis, $laporan]) }}"
+                                            data-confirm-title="Konfirmasi Kembalikan Stok"
+                                            data-confirm-message="Kembalikan status stok pengganti ke Belum Dikeluarkan? Label kerusakan akan bisa diubah kembali."
+                                            data-confirm-button="Ya, Kembalikan Stok"
+                                            data-confirm-variant="warning"
+                                        >
+                                            @csrf
+                                            <button type="submit" class="px-3 py-1.5 rounded-lg border border-outline-variant bg-white text-xs font-semibold text-on-surface hover:bg-surface-low">
+                                                Kembalikan ke Belum Dikeluarkan
+                                            </button>
+                                        </form>
+                                    @endif
                                 @else
-                                    <span class="text-xs font-semibold text-success">Stok Pengganti Sudah Dikeluarkan</span>
+                                    <span class="text-xs font-semibold {{ $laporan->status_penggantian === \App\Enums\StatusStokPart::SudahDikeluarkan ? 'text-success' : 'text-on-surface-variant' }}">
+                                        {{ $laporan->status_penggantian->label() }}
+                                    </span>
                                 @endif
                             </div>
                         </div>

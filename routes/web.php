@@ -95,6 +95,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
             Route::get('/{servis}/perbaikan-qc', [AdminPerbaikanQcController::class, 'show'])->name('perbaikan-qc');
             Route::post('/{servis}/kerusakan/{laporan}/label', LabelKerusakanController::class)->name('kerusakan.label');
+            Route::delete('/{servis}/kerusakan/{laporan}/label', [LabelKerusakanController::class, 'destroy'])->name('kerusakan.label.destroy');
             Route::post('/{servis}/kerusakan/{laporan}/stok-pengganti', StokPenggantiController::class)->name('kerusakan.stok-pengganti');
 
             Route::get('/{servis}/penyerahan', [AdminPenyerahanController::class, 'show'])->name('penyerahan');

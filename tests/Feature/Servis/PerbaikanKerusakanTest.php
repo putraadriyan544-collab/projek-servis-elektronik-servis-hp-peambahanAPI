@@ -168,13 +168,48 @@ class PerbaikanKerusakanTest extends TestCase
         $this->assertSame(StatusStokPart::SudahDikeluarkan, $laporan->status_penggantian);
         $this->assertSame(3, $sparepart->stok);
 
-        // Masuk QC tetap ditolak karena laporan belum berlabel
-        $this->actingAs($teknisi)
-            ->post(route('teknisi.servis.perbaikan.kirim-qc', $servis))
-            ->assertSessionHasErrors();
-        $this->assertSame(TahapServis::Perbaikan, $servis->fresh()->tahap);
+        // Setelah stok dikeluarkan, admin TIDAK bisa menambah/mengganti label
+        $this->actingAs($admin)
+            ->post(route('admin.servis.kerusakan.label', [$servis, $laporan]), [
+                'label' => LabelKerusakan::KB->value,
+            ])
+            ->assertSessionHasErrors('label');
+        $this->assertNull($laporan->fresh()->label);
 
-        // Admin memberi label KB (50% dari 100001 -> pembulatan 0.5 ke atas: teknisi = 50001, layanan = 50000)
+        // Admin mengembalikan status stok ke Belum Dikeluarkan (toggle)
+        $this->actingAs($admin)
+            ->post(route('admin.servis.kerusakan.stok-pengganti', [$servis, $laporan]))
+            ->assertRedirect(route('admin.servis.perbaikan-qc', $servis));
+
+        $laporan->refresh();
+        $sparepart->refresh();
+        $this->assertSame(StatusStokPart::BelumDikeluarkan, $laporan->status_penggantian);
+        $this->assertSame(4, $sparepart->stok);
+
+        // Sebelum stok dikeluarkan: admin bisa tambah, ganti, lalu hapus label
+        $this->actingAs($admin)
+            ->post(route('admin.servis.kerusakan.label', [$servis, $laporan]), [
+                'label' => LabelKerusakan::KR->value,
+            ])
+            ->assertRedirect(route('admin.servis.perbaikan-qc', $servis));
+        $this->assertSame(LabelKerusakan::KR, $laporan->fresh()->label);
+
+        $this->actingAs($admin)
+            ->post(route('admin.servis.kerusakan.label', [$servis, $laporan]), [
+                'label' => LabelKerusakan::KK->value,
+            ])
+            ->assertRedirect(route('admin.servis.perbaikan-qc', $servis));
+        $this->assertSame(LabelKerusakan::KK, $laporan->fresh()->label);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.servis.kerusakan.label.destroy', [$servis, $laporan]))
+            ->assertRedirect(route('admin.servis.perbaikan-qc', $servis));
+        $laporan->refresh();
+        $this->assertNull($laporan->label);
+        $this->assertSame(0, $laporan->nominal_teknisi);
+        $this->assertSame(0, $laporan->nominal_layanan);
+
+        // Admin memberi label KB sebelum mengeluarkan stok
         $this->actingAs($admin)
             ->post(route('admin.servis.kerusakan.label', [$servis, $laporan]), [
                 'label' => LabelKerusakan::KB->value,
@@ -185,6 +220,24 @@ class PerbaikanKerusakanTest extends TestCase
         $this->assertSame(LabelKerusakan::KB, $laporan->label);
         $this->assertSame(50001, $laporan->nominal_teknisi);
         $this->assertSame(50000, $laporan->nominal_layanan);
+
+        // Admin mengeluarkan stok kembali
+        $this->actingAs($admin)
+            ->post(route('admin.servis.kerusakan.stok-pengganti', [$servis, $laporan]))
+            ->assertRedirect(route('admin.servis.perbaikan-qc', $servis));
+        $this->assertSame(StatusStokPart::SudahDikeluarkan, $laporan->fresh()->status_penggantian);
+        $this->assertSame(3, $sparepart->fresh()->stok);
+
+        // Setelah stok dikeluarkan, ganti maupun hapus label ditolak
+        $this->actingAs($admin)
+            ->post(route('admin.servis.kerusakan.label', [$servis, $laporan]), [
+                'label' => LabelKerusakan::KR->value,
+            ])
+            ->assertSessionHasErrors('label');
+        $this->actingAs($admin)
+            ->delete(route('admin.servis.kerusakan.label.destroy', [$servis, $laporan]))
+            ->assertSessionHasErrors('label');
+        $this->assertSame(LabelKerusakan::KB, $laporan->fresh()->label);
 
         // Sekarang semua berlabel & stok pengganti sudah keluar -> boleh masuk QC
         $this->actingAs($teknisi)
